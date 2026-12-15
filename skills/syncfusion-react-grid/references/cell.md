@@ -39,7 +39,8 @@ const selectionSettings = {
 
 ```tsx
 const getSelectedCells = () => {
-  return gridRef.current.getSelectedRows();
+  // [{ rowIndex, cellIndexes: [..] }]; getSelectedRows() returns row elements only
+  return gridRef.current.getSelectedRowCellIndexes();
 };
 ```
 
@@ -139,10 +140,12 @@ const actionTemplate = (props) => {
 
 ```tsx
 const cellSelected = (args) => {
-  console.log('Cell index:', args.cellIndex);
-  console.log('Row index:', args.rowIndex);
-  console.log('Cell value:', args.data[args.column.field]);
+  // args: data, cellIndex { rowIndex, cellIndex }, currentCell (element), cellIndexes, cells, previousRowCell
+  console.log('Cell index:', args.cellIndex.cellIndex);
+  console.log('Row index:', args.cellIndex.rowIndex);
+  console.log('Cell text:', args.currentCell.textContent);
 };
+// Related: cellSelecting (cancelable; isCtrlPressed/isShiftPressed), cellDeselecting, cellDeselected
 
 <GridComponent
   dataSource={data}
@@ -194,12 +197,14 @@ import React, { useRef } from 'react';
 function App() {
   const gridRef = useRef(null);
 
+  // editCell(index, field) works in Batch mode; startEdit()/endEdit() take no arguments
+  // and edit the selected row. Requires Edit injected and editSettings.mode='Batch'.
   const editCell = (rowIndex, columnName) => {
-    gridRef.current.startEdit({ rowIndex, columnName });
+    gridRef.current.editCell(rowIndex, columnName);
   };
 
   const saveCell = () => {
-    gridRef.current.endEdit();
+    gridRef.current.saveCell();
   };
 
   return (
@@ -223,15 +228,18 @@ export default App;
 <ColumnDirective
   field='Freight'
   headerText='Freight'
-  editTemplate={
+  editTemplate={(props) => (
     <input
+      name='Freight'
       type='number'
+      defaultValue={props.Freight}
       onChange={(e) => {
         console.log('Value changed:', e.target.value);
       }}
     />
-  }
+  )}
 />
+{/* The input's name must match the field so the grid reads the value on save. */}
 ```
 
 ## Advanced Cell Operations
@@ -363,7 +371,7 @@ function GridWithActionCells() {
         </button>
         <button
           onClick={() => {
-            gridRef.current.deleteRecord(props.OrderID);
+            gridRef.current.deleteRecord('OrderID', props); // (fieldname, data); needs Edit injected
           }}
           style={{
             padding: '4px 8px',

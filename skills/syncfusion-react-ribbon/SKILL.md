@@ -90,6 +90,7 @@ The Syncfusion React Ribbon component is a professional, feature-rich toolbar de
 - Layout switching and the layout switcher button
 - Display options for items (Auto, Classic, Simplified, Overflow)
 - Responsive resizing behavior
+- Overflow priority for items (`overflowPriority`, `RibbonOverflowPriority` values, overflow/restore order, group `priority` difference)
 - Item size adaptation during resizing
 - Minimized state (ribbon collapse)
 

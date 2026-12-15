@@ -4,7 +4,7 @@
 - [Overview](#overview)
 - [Mandatory Usage Rules](#mandatory-usage-rules)
 - [Complete Method Reference](#complete-method-reference)
-  - [Data & Module Methods (11)](#data--module-methods-11)
+  - [Data & Module Methods (10)](#data--module-methods-10)
   - [Row Access Methods (9)](#row-access-methods-9)
   - [Row Manipulation Methods (9)](#row-manipulation-methods-9)
   - [Row Selection Methods (12)](#row-selection-methods-12)
@@ -131,7 +131,7 @@ gridRef.current.addRecord(newData);
 
 ## Complete Method Reference
 
-### Data & Module Methods (11)
+### Data & Module Methods (10)
 
 | Method | Parameters | Return | Purpose |
 |--------|-----------|--------|---------|
@@ -145,7 +145,6 @@ gridRef.current.addRecord(newData);
 | `destroy()` | None | void | Destroys the component (detaches handlers, clears element) |
 | `appendTo(selector?)` | string \| Element? | void | Appends control within given HTML element |
 | `getPersistData()` | None | string | Get properties to maintain in persisted state |
-| `Inject(moduleList)` | Function[] | void | Dynamically injects required modules |
 
 ### Row Access Methods (9)
 
@@ -175,19 +174,70 @@ gridRef.current.addRecord(newData);
 | `reorderRows(fromIndexes, toIndex)` | number[], number | void | Changes row positions by indexes |
 | `copy(withHeader?)` | boolean? | void | Copy selected rows or cells to clipboard |
 
+### Async Update Methods
+
+| Method | Parameters | Return | Purpose |
+|--------|-----------|--------|---------|
+| `setCellValueAsync(key, field, value, delay)` | string \| number, string, any, number | Promise | Update cell; resolves after remote request completes (`delay` is required in the typings) |
+| `setRowDataAsync(key, rowData?, delay?)` | string \| number, Object?, number? | Promise | Update row by primary key asynchronously |
+| `addRecordAsync(data?, index?)` | Object?, number? | Promise | Add record asynchronously |
+| `updateRowAsync(index, data)` | number, Object | Promise | Update row asynchronously |
+| `deleteRecordAsync(fieldname?, data?)` | string?, Object? | Promise | Delete record asynchronously |
+| `deleteRowAsync(tr)` | HTMLTableRowElement | Promise | Delete a row element; resolves after the action completes |
+| `endEditAsync()` | None | Promise | Save the current add/edit and resolve when saved |
+| `saveBulkChangesAsync(changedData, rowData?)` | Object, Object[]? | Promise | Apply field values to several records (selected records when `rowData` omitted) |
+| `goToPageAsync(pageNo)` | number | Promise | Page navigation |
+| `searchAsync(text)` | string | Promise | Search all searchable columns |
+| `sortColumnAsync(name, direction, isMultiSort?)` | string, SortDirection, boolean? | Promise | Sort a column |
+| `filterByColumnAsync(field, operator, value, predicate?, matchCase?, ignoreAccent?)` | string, string, any, … | Promise | Filter a column |
+| `clearFilteringAsync(fields?)` / `clearSortingAsync()` / `clearGroupingAsync()` | string[]? / – / – | Promise | Clear filter/sort/group |
+| `groupColumnAsync(name)` / `ungroupColumnAsync(name)` | string | Promise | Group / ungroup a column |
+| `undoEdit()` / `redoEdit()` | None | void | Undo/redo the last edit. Needs `editSettings.enableUndoRedo`; `enableBatchUndoRedo` only adds undo for committed batch saves |
+| `suspendFormulaRefresh()` / `resumeFormulaRefresh()` | None | void | Pause formula recalculation, then resume and refresh all |
+| `refreshFormula(rowIndex)` | number | void | Recalculate formulas of one row |
+| `setCellFormula(keyOrIndex, field, formula)` / `getCellFormula(keyOrIndex, field)` | number \| string, string, string | void / string \| undefined | Set (empty clears) or read a cell formula |
+| `openToolPanel(id)` / `closeToolPanel()` / `refreshToolPanel(id?)` / `toggleSideBar(show?)` | string / – / string? / boolean? | void | Control the tool panel side bar |
+| `isAdvancedFilterApplied()` | None | boolean | Whether an advanced filter rule is applied |
+| `getSelectedCellRecords()` | None | Object[] | Records of cell-selected cells |
+| `getWebMcpTools(toolNames?)` | string[]? | WebMcpTool[] | WebMCP tool schemas (needs `enableWebMcp`) |
+
+See [updating-data.md](updating-data.md).
+
+### Find, Highlight, Formula, Status Bar & Advanced Filter Methods
+
+| Method | Parameters | Return | Purpose |
+|--------|-----------|--------|---------|
+| `find(query)` | string | void | Highlight all matches (`Find` module); `''` clears |
+| `findNext()` / `findPrevious()` | None | void | Move between matches (wraps) |
+| `goToMatch(matchNumber)` | number (1-based) | void | Activate a specific match |
+| `clearActiveMatch()` | None | void | Clear only the active-match marker |
+| `clearFind()` | None | void | Clear query, highlights, count and active match |
+| `flashCells(options?)` | `{ rowNodes?, columns?, highlightSettings? }` | void | Flash rows/columns/cells (`Highlight` module) |
+| `addFormula(name, handler)` | string, Function | void | Register a custom formula function at runtime |
+| `removeFormula(name)` | string | void | Remove a custom formula function |
+| `refreshFormulas()` | None | void | Recalculate formulas (needed in `Manual` mode) |
+| `getStatusPanel(key)` | string | HTMLElement \| null | Get a rendered status bar panel |
+| `openAdvancedFilterDialog()` / `closeAdvancedFilterDialog()` | None | void | Open/close the Query Builder dialog |
+| `applyAdvancedFilter(rule?)` | RuleModel? | void | Apply a rule (current dialog rule when omitted) |
+| `clearAdvancedFilter()` | None | void | Clear the advanced filter |
+| `getAdvancedFilter()` / `setAdvancedFilter(rule)` | – / RuleModel | RuleModel \| null / void | Read or set the current rule |
+| `getPredicateFromRule(rule)` | RuleModel | DataPredicate \| null | Convert a Query Builder rule to a predicate |
+| `getTotalMatches()` / `getActiveMatch()` | None | number / FindMatch | Find match count / active match |
+
 ### Row Selection Methods (12)
 
 | Method | Parameters | Return | Purpose |
 |--------|-----------|--------|---------|
 | `selectRow(index, isToggle?)` | number, boolean? | void | Selects single row by index |
-| `selectRows(rowIndexes, clearPrevious?)` | number \| number[], boolean? | void | Selects rows by index array |
+| `selectRows(rowIndexes)` | number[] | void | Selects rows by index array |
+| `deselectRow(index)` / `deselectRows(rowIndexes)` | number / number[] | void | Deselect one row / several rows |
 | `selectRowsByRange(startIndex, endIndex?)` | number, number? | void | Selects range of rows from start to end |
 | `getSelectedRows()` | None | Element[] | Gets selected row DOM elements |
 | `getSelectedRecords()` | None | Object[] | Gets selected row data (objects) |
 | `getSelectedRowIndexes()` | None | number[] | Gets index array of selected rows |
 | `getSelectedRowCellIndexes()` | None | ISelectedCell[] | Gets selected cell indexes |
 | `getSelectedColumnsUid()` | None | string[] | Gets collection of selected columns UID |
-| `clearRowSelection()` | None | void | Deselects all rows only |
+| `clearRowSelection(includeNonDeselectableRows?)` | boolean? | void | Deselects all rows only (non-deselectable rows kept unless `true`) |
 | `clearCellSelection()` | None | void | Deselects all cells only |
 | `clearSelection()` | None | void | Deselects current selected rows and cells |
 | `saveCell()` | None | void | Saves currently edited cell without changing state |
@@ -248,9 +298,11 @@ gridRef.current.addRecord(newData);
 
 | Method | Parameters | Return | Purpose |
 |--------|-----------|--------|---------|
-| `sortColumn(columnName, direction, isMultiSort?)` | string, string, boolean? | void | Sorts column Ascending/Descending |
+| `sortColumn(columnName, direction, isMultiSort?)` | string, SortDirection, boolean? | void | Sorts column `'Ascending'`/`'Descending'` |
 | `clearSorting()` | None | void | Removes all sort configurations |
-| `groupColumn(columnName, direction?)` | string, string? | void | Groups by column field |
+| `removeSortColumn(field)` | string | void | Removes sorting from one column |
+| `clearGrouping()` | None | void | Removes all grouping |
+| `groupColumn(columnName)` | string | void | Groups by column field |
 | `ungroupColumn(columnName)` | string | void | Removes grouping from column |
 | `groupCollapseAll()` | None | void | Collapses all grouped rows |
 | `groupExpandAll()` | None | void | Expands all grouped rows |
@@ -261,7 +313,7 @@ gridRef.current.addRecord(newData);
 
 | Method | Parameters | Return | Purpose |
 |--------|-----------|--------|---------|
-| `filterByColumn(fieldName, filterOperator, filterValue, predicate?, matchCase?, ignoreAccent?, actualFilterValue?, actualOperator?)` | string, string, any, string?, boolean?, boolean?, string?, string? | void | Filters grid row by column with options |
+| `filterByColumn(fieldName, filterOperator, filterValue, predicate?, matchCase?, ignoreAccent?, actualFilterValue?, actualOperator?)` | string, string, string \| number \| Date \| boolean \| array \| null, string?, boolean?, boolean?, string?, string? | void | Filters grid row by column with options |
 | `clearFiltering(fields?)` | string[]? | void | Clears all filters or specific column filters |
 
 ### Paging & Navigation Methods (2)
@@ -349,6 +401,36 @@ gridRef.current.addRecord(newData);
 | `getUidByColumnField(field)` | string | string | Gets UID by column name |
 | `getFilteredRecords()` | None | Object[] \| Promise | Gets records matching current filters |
 
+### Additional Public Methods
+
+| Method | Parameters | Return | Purpose |
+|--------|-----------|--------|---------|
+| `setProperties(prop, muteOnChange?)` | Object, boolean? | void | Set several properties at once |
+| `getQuery()` | None | Query | Query used by the grid |
+| `isRemote()` | None | boolean | Whether the data source is remote |
+| `getAllDataRows(includeAdd?)` | boolean? | Element[] | All data rows (also `getAllMovableDataRows`, `getAllFrozenDataRows`, `getAllFrozenRightDataRows`) |
+| `getColumnByIndex(index)` | number | Column | Column by index |
+| `getFormulaValue(key, field)` / `hasFormula(key, field)` / `getFormulas()` | number \| string, string | FormulaValue / boolean / FormulaDefinitionModel[] | Formula inspection |
+| `saveBulkChanges(changedData, rowData?, callback?)` | Object, Object[]?, Function? | void | Apply field values to several records |
+| `isUndoStackAvailable()` / `isRedoStackAvailable()` | None | boolean | Undo/redo availability |
+| `getFrozenColumns()` / `getFrozenLeftColumns()` / `getFrozenRightColumns()` / `getMovableColumns()` | None | number / Column[] | Frozen/movable column counts and models |
+| `getOpenedToolPanel()` / `isToolPanelShowing()` / `setSideBarPosition(position)` | – / – / ToolPanelPosition | string \| null / boolean / void | Tool panel state and position |
+| `refreshReactColumnTemplateByUid(uid, renderTemplates?)` / `refreshReactHeaderTemplateByUid(uid)` | string, boolean? | void | Re-render React column/header templates |
+| `isContextMenuOpen()` / `isDetail()` / `isRowDragable()` | None | boolean | State checks |
+| `ensureModuleInjected(module)` | Function | boolean | Whether a module is injected |
+| `showResponsiveCustomFilter(isCustom?)` / `showResponsiveCustomSort(isCustom?)` / `showResponsiveCustomColumnChooser(isCustom?)` | boolean? | void | Open adaptive dialogs |
+| `getPinnedRowObjectByKey(value)` | string \| Object | Row \| undefined | Pinned row object |
+| `getRowElementByUID(uid)` / `getRowObjectFromUID(uid)` | string | Element / Row | Row by UID |
+| `getRowHeight(accurateHeight?, isParent?)` | boolean?, boolean? | number | Row height in px |
+| `getCurrentVisibleColumns(isColVirtualization?)` | boolean? | Column[] | Visible columns (virtualization aware) |
+| `isRowDomVirtualization()` / `clearDomVirtualRowCache()` | None | boolean / void | DOM virtualization helpers |
+| `showMaskRow()` / `removeMaskRow()` / `addShimmerEffect()` | – | void | Shimmer mask row |
+| `getPreviousRowData()` | None | Object | Row data before the current edit |
+| `exportGrid(url, headers?)` | string, ExportHeaders? | void | Server-side export POST |
+| `sanitize(value)` | string | string | Sanitize HTML |
+
+Other typed members (`getFrozen*Tbody`, `getMovable*Tbody`, `setFrozenCount`, `renderTemplates`, `updateRowValue`, etc.) are internal; avoid them in app code.
+
 ---
 
 ## Quick Usage Examples
@@ -383,6 +465,8 @@ gridRef.current.toolbarModule.enableItems(['Delete', 'Update'], false) // Disabl
 
 ### Hierarchy / Detail Row Methods
 ```tsx
-gridRef.current.detailRowModule.detailsExpand([0, 1, 2])   // Expand detail rows by index
-gridRef.current.detailRowModule.detailsCollapse([0, 1, 2]) // Collapse detail rows
+gridRef.current.detailRowModule.expand(0)      // Expand one detail row (row index or tr element)
+gridRef.current.detailRowModule.collapse(0)    // Collapse one detail row
+gridRef.current.detailExpandAll()              // Expand all
+gridRef.current.detailCollapseAll()             // Collapse all
 ```

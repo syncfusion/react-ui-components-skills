@@ -56,7 +56,7 @@ const sortSettings = {
   columns: [
     { field: 'OrderID', direction: 'Ascending' }
   ],
-  allowUnsort: true  // Allow removing sort by clicking again
+  allowUnsort: true  // Default true; false prevents returning to unsorted state
 };
 
 <GridComponent dataSource={data} sortSettings={sortSettings} allowSorting={true}>
@@ -145,10 +145,10 @@ const sortSettings = {
 Implement custom sort logic:
 
 ```tsx
-const customSort = (data1, data2) => {
-  // Custom comparison logic
-  // Return: positive (ascending), negative (descending), 0 (equal)
-  return data1.Freight > data2.Freight ? 1 : -1;
+// sortComparer receives the two column VALUES (not row objects)
+const customSort = (reference, comparer) => {
+  // Return: positive (reference after comparer), negative (before), 0 (equal)
+  return reference - comparer;
 };
 
 <ColumnDirective
@@ -163,8 +163,8 @@ const customSort = (data1, data2) => {
 
 ```tsx
 const customComparer = (data1, data2) => {
-  const val1 = data1.ShipCountry.toLowerCase();
-  const val2 = data2.ShipCountry.toLowerCase();
+  const val1 = data1.toLowerCase();
+  const val2 = data2.toLowerCase();
 
   if (val1 < val2) return -1;
   if (val1 > val2) return 1;
@@ -175,6 +175,27 @@ const customComparer = (data1, data2) => {
   field='ShipCountry'
   sortComparer={customComparer}
 />
+```
+
+### Null Values Always at Bottom
+
+By default nulls sort first in descending and last in ascending order. To keep them at the bottom, capture the direction in `actionBegin` and use it in `sortComparer`:
+
+```tsx
+let action;
+const sortComparer = (reference, comparer) => {
+  const asc = action === 'Ascending';
+  if (reference === null) return asc ? 1 : -1;
+  if (comparer === null) return asc ? -1 : 1;
+  return reference - comparer;
+};
+const actionBegin = (args) => {
+  if (args.requestType === 'sorting') action = args.direction;
+};
+
+<GridComponent actionBegin={actionBegin} allowSorting={true}>
+  <ColumnDirective field='OrderDate' sortComparer={sortComparer} />
+</GridComponent>
 ```
 
 ## Prevent Sorting
@@ -192,6 +213,8 @@ const customComparer = (data1, data2) => {
 ```
 
 ### Programmatic Sort Control
+
+Methods: `sortColumn(field, direction, isMultiSort?)`, `removeSortColumn(field)`, `clearSorting()`; each has an `…Async` variant returning a Promise. `sortSettings.allowUnsort` (default `true`) controls whether a third click clears the sort.
 
 ```tsx
 import React, { useRef } from 'react';
@@ -258,10 +281,10 @@ export default GridWithRemoteSorting;
 
 ### Server Expectations for Sorting
 
-When a user clicks to sort, the grid sends these parameters:
+With `UrlAdaptor` the grid POSTs a JSON body with `sorted: [{ name, direction }]` (plus `skip`/`take`); `ODataAdaptor` sends `$orderby=OrderID asc`:
 
 ```
-GET /api/orders?$orderby=OrderID%20asc&$skip=0&$take=20
+POST /api/orders   { "sorted": [{ "name": "OrderID", "direction": "ascending" }], "skip": 0, "take": 20, "requiresCounts": true }
 
 Response:
 {
@@ -299,8 +322,10 @@ const sortSettings = {
 
 ```tsx
 const onActionComplete = (args) => {
-  console.log('Sort column:', args.column?.field);
-  console.log('Sort direction:', args.direction);
+  if (args.requestType === 'sorting') {
+    console.log('Sort column:', args.columnName);   // SortEventArgs.columnName
+    console.log('Sort direction:', args.direction); // 'Ascending' | 'Descending'
+  }
 };
 
 const onActionBegin = (args) => {

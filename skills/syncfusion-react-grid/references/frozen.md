@@ -16,7 +16,7 @@ Freezing keeps columns or rows visible while scrolling horizontally or verticall
 ### Freeze Specific Columns
 
 ```tsx
-import { GridComponent, ColumnsDirective, ColumnDirective } from '@syncfusion/ej2-react-grids';
+import { GridComponent, ColumnsDirective, ColumnDirective, Inject, Freeze } from '@syncfusion/ej2-react-grids';
 
 <GridComponent dataSource={data} width='100%' height='400'>
   <ColumnsDirective>
@@ -26,8 +26,32 @@ import { GridComponent, ColumnsDirective, ColumnDirective } from '@syncfusion/ej
     <ColumnDirective field='ShipCity' headerText='Ship City' width='150' />
     <ColumnDirective field='Freight' headerText='Freight' width='120' format='C2' />
   </ColumnsDirective>
+  <Inject services={[Freeze]} />
 </GridComponent>
 ```
+
+### Freeze Direction (`column.freeze`)
+
+Requires the `Freeze` module (`<Inject services={[Freeze]} />`), also needed for `frozenColumns`/`frozenRows`. Use `column.freeze` to pin to either side; the other columns scroll:
+
+```tsx
+<GridComponent dataSource={data} height='315' frozenRows={2}>
+  <ColumnsDirective>
+    <ColumnDirective field='ShipCountry' width='150' freeze='Left' />
+    <ColumnDirective field='OrderID' width='120' />
+    <ColumnDirective field='CustomerID' width='150' freeze='Right' />
+    <ColumnDirective field='Freight' width='120' freeze='Fixed' />
+  </ColumnsDirective>
+  <Inject services={[Freeze]} />
+</GridComponent>
+```
+
+- `freeze` values: `'Left' | 'Right' | 'Fixed' | 'None'` (default `'None'`). `Left` / `Right`: pin at that side. `Fixed`: stays visible in the centre while other columns scroll horizontally.
+- `frozenColumns` (default `0`) freezes the first N columns; `frozenRows` (default `0`) freezes the first N rows.
+- Prefer `freeze` over `isFrozen`; the grid moves frozen columns to the proper side automatically.
+- Not supported with frozen rows/columns: Detail Template and Hierarchy Grid.
+- A validation message shown in a frozen part (Left/Right/Fixed) blocks scrolling until it is cleared.
+- Single-table architecture: cells carry `e-leftfreeze`, `e-unfreeze` (movable), `e-rightfreeze`. Deprecated methods and replacements: `getMovableRows`/`getFrozenRightRows` → `getRows()`; `getMovableRowByIndex`/`getFrozenRowByIndex`/`getFrozenRightRowByIndex` → `getRowByIndex()`; `getMovableCellFromIndex`/`getFrozenRightCellFromIndex` → `getCellFromIndex()`; `getMovableDataRows`/`getFrozenDataRows`/`getFrozenRightDataRows` → `getDataRows()`. Then select cells with e.g. `getRowByIndex(1).querySelectorAll('.e-rightfreeze')`.
 
 ### Freeze First N Columns
 
@@ -39,6 +63,7 @@ import { GridComponent, ColumnsDirective, ColumnDirective } from '@syncfusion/ej
     <ColumnDirective field='OrderDate' headerText='Order Date' width='130' />
     <ColumnDirective field='Freight' headerText='Freight' width='120' />
   </ColumnsDirective>
+  <Inject services={[Freeze]} />
 </GridComponent>
 ```
 
@@ -79,6 +104,8 @@ function App() {
 export default App;
 ```
 
+`isRowPinned` is `(data, columns) => boolean`. Runtime: `grid.pinRows(data: Object[])` / `grid.unpinRows(data: Object[])`. Pinned rows are different from `frozenRows`.
+
 ## Freeze Headers
 
 ### Freeze Column Headers
@@ -113,19 +140,6 @@ Headers automatically freeze when grid has height set:
 </GridComponent>
 ```
 
-### Freeze with Virtual Scrolling
-
-```tsx
-<GridComponent
-  dataSource={largeData}
-  enableVirtualization={true}
-  frozenColumns={2}
-  height='500'
->
-  {/* columns with first 2 frozen */}
-</GridComponent>
-```
-
 ### Combine with Other Features
 
 ```tsx
@@ -142,11 +156,11 @@ Headers automatically freeze when grid has height set:
     <ColumnDirective field='CustomerID' headerText='Customer' width='120' />
     <ColumnDirective field='Freight' headerText='Freight' width='120' />
   </ColumnsDirective>
-  <Inject services={[Sort, Filter, Group]} />
+  <Inject services={[Freeze, Sort, Filter, Group]} />
 </GridComponent>
 ```
 
-### Hidden Frozen Column Header
+### Frozen Column Header Template
 
 ```tsx
 const columnTemplate = (props) => {
@@ -162,20 +176,6 @@ const columnTemplate = (props) => {
 />
 ```
 
-### Frozen Column Events
-
-```tsx
-const queryColumnInfo = (args) => {
-  if (args.column.field === 'OrderID') {
-    args.column.isFrozen = true;
-  }
-};
-
-<GridComponent queryColumnInfo={queryColumnInfo}>
-  {/* columns */}
-</GridComponent>
-```
-
 ## Performance and Scrolling Behavior
 
 ### Frozen Columns with Virtual Scrolling
@@ -189,7 +189,6 @@ function GridWithFrozenAndVirtual() {
       width='100%'
       frozenColumns={2}
       enableVirtualization={true}
-      pageSettings={{ pageSize: 50 }}
     >
       <ColumnsDirective>
         {/* Frozen columns - always visible when scrolling right */}
@@ -203,7 +202,7 @@ function GridWithFrozenAndVirtual() {
         <ColumnDirective field='Freight' headerText='Freight' format='C2' width='120' />
         <ColumnDirective field='ShipName' headerText='Ship Name' width='150' />
       </ColumnsDirective>
-      <Inject services={[VirtualScroll]} />
+      <Inject services={[Freeze, VirtualScroll]} />
     </GridComponent>
   );
 }
@@ -305,7 +304,7 @@ function GridWithFrozenAndFeatures() {
           allowSorting={true}
         />
       </ColumnsDirective>
-      <Inject services={[Sort, Filter, Group, Selection]} />
+      <Inject services={[Freeze, Sort, Filter, Group, Selection]} />
     </GridComponent>
   );
 }
@@ -379,7 +378,7 @@ function GridWithFrozenRowsAndColumns() {
         <ColumnDirective field='ShipCountry' headerText='Country' width='130' />
         <ColumnDirective field='Freight' headerText='Freight' format='C2' width='120' />
       </ColumnsDirective>
-      <Inject services={[Sort, Filter]} />
+      <Inject services={[Freeze, Sort, Filter]} />
     </GridComponent>
   );
 }
@@ -397,14 +396,9 @@ function OptimizedGridWithFrozen() {
     <GridComponent
       dataSource={largeData}
       frozenColumns={2}
-      enableVirtualization={true}  // Critical for large datasets
-      virtualScrollSettings={{
-        enableWindowVirtualization: true
-      }}
+      enableVirtualization={true}  // Use instead of paging for large datasets
       height='600'
       width='100%'
-      allowPaging={true}
-      pageSettings={{ pageSize: 50 }}
     >
       <ColumnsDirective>
         {/* Keep frozen columns simple and light */}
@@ -416,7 +410,7 @@ function OptimizedGridWithFrozen() {
         <ColumnDirective field='ShipAddress' headerText='Address' width='200' />
         <ColumnDirective field='Freight' headerText='Freight' format='C2' width='100' />
       </ColumnsDirective>
-      <Inject services={[VirtualScroll, Page]} />
+      <Inject services={[Freeze, VirtualScroll]} />
     </GridComponent>
   );
 }

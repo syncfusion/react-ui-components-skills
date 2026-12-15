@@ -8,7 +8,7 @@
 
 ## Overview
 
-Grid configuration can be set globally on the component or locally on individual columns. Local settings override global settings.
+Grid configuration can be set globally on the component or locally on individual columns. A column's `allow*` property can turn a feature off for that column, but it cannot turn on a feature whose grid-level `allow*` is false (for example `allowSorting` on a column has no effect unless the grid has `allowSorting={true}` and the `Sort` module is injected).
 
 ## Global Settings
 
@@ -17,7 +17,7 @@ Grid configuration can be set globally on the component or locally on individual
 Global settings apply to all columns:
 
 ```tsx
-import { GridComponent, ColumnsDirective, ColumnDirective } from '@syncfusion/ej2-react-grids';
+import { GridComponent, ColumnsDirective, ColumnDirective, Inject, Page, Sort, Filter, Group } from '@syncfusion/ej2-react-grids';
 
 const globalConfig = {
   allowSorting: true,
@@ -73,8 +73,7 @@ const globalSettings = {
   // Features
   allowExcelExport: true,
   allowPdfExport: true,
-  allowPrinting: true,
-  enableVirtualization: true
+  enableVirtualization: true  // requires the VirtualScroll module and a fixed height
 };
 ```
 
@@ -140,7 +139,7 @@ Settings specific to individual columns:
 
 ### Precedence Order
 
-Local (Column) > Global (Grid) > Defaults
+Column-level `false` narrows the grid-level setting; grid-level `false` disables the feature for all columns. Unset values fall back to defaults.
 
 ```tsx
 // Global setting: All columns sorting enabled
@@ -354,14 +353,8 @@ function GridWithThemeConfig() {
   const [theme, setTheme] = useState('light');
 
   const themeConfig = {
-    light: {
-      height: '500px',
-      style: { backgroundColor: '#ffffff', color: '#000000' }
-    },
-    dark: {
-      height: '500px',
-      style: { backgroundColor: '#1e1e1e', color: '#ffffff' }
-    }
+    light: { height: '500px', cssClass: 'grid-light' },
+    dark: { height: '500px', cssClass: 'grid-dark' }  // style .grid-dark in your CSS
   };
 
   const config = themeConfig[theme];

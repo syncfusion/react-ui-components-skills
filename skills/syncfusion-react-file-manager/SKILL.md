@@ -117,6 +117,7 @@ The **File Manager** is a graphical user interface component for managing file s
 - Create folders and files
 - Read and browse file systems
 - Update/rename operations
+- Move command: Move dialog, `Move` toolbar/context menu item, `beforeMove`/`move` events and arguments
 - Delete files and folders
 - Upload and download functionality
 - Multi-file selection and bulk operations
@@ -412,8 +413,8 @@ File Manager provides comprehensive event hooks for customization:
 | `rename` | RenameEventArgs | File/folder successfully renamed |
 | `beforeDelete` | DeleteEventArgs | Deletion requested (cancelable) |
 | `delete` | DeleteEventArgs | File/folder successfully deleted |
-| `beforeMove` | MoveEventArgs | Move/copy operation started |
-| `move` | MoveEventArgs | File/folder successfully moved/copied |
+| `beforeMove` | MoveEventArgs | Move command, Cut/Copy and Paste, or drag-drop started (cancelable) |
+| `move` | MoveEventArgs | Server responded to the move request (Move command, paste, drag-drop) |
 
 ### Drag & Drop Events
 | Event | Args | Triggered When |

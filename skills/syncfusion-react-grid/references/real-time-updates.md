@@ -29,7 +29,7 @@ import React, { useRef, useEffect, useState } from 'react';
 import { GridComponent, ColumnsDirective, ColumnDirective, Inject, Page } from '@syncfusion/ej2-react-grids';
 
 function GridWithAutoRefresh() {
-  const gridRef = useRef(null);
+  const gridRef = useRef<GridComponent>(null);
   const [refreshInterval, setRefreshInterval] = useState(5000);  // 5 seconds
   const [isLoading, setIsLoading] = useState(false);
 
@@ -94,6 +94,8 @@ export default GridWithAutoRefresh;
 - Show loading state to users
 - Handle errors gracefully
 - Clear interval on component unmount
+- Assigning `dataSource` re-renders the whole grid (resets edits and may reset scroll); for frequent small changes prefer `setCellValue` / `setRowData` (see [updating-data.md](updating-data.md))
+- `onChange` for the select yields a string; `parseInt(e.target.value)` handles it
 
 ---
 
@@ -103,10 +105,10 @@ export default GridWithAutoRefresh;
 
 ```tsx
 import React, { useRef, useEffect, useState } from 'react';
-import { GridComponent, ColumnsDirective, ColumnDirective } from '@syncfusion/ej2-react-grids';
+import { GridComponent, ColumnsDirective, ColumnDirective, Inject, Page, Edit } from '@syncfusion/ej2-react-grids';
 
 function GridWithWebSocket() {
-  const gridRef = useRef(null);
+  const gridRef = useRef<GridComponent>(null);
   const wsRef = useRef(null);
   const [connectionStatus, setConnectionStatus] = useState('Connecting...');
 
@@ -127,12 +129,11 @@ function GridWithWebSocket() {
           if (!gridRef.current || !gridRef.current.dataSource) return;
           
           const data = gridRef.current.dataSource;
-          const index = data.findIndex(item => item.OrderID === newData.OrderID);
+          const exists = data.some(item => item.OrderID === newData.OrderID);
           
-          if (index >= 0) {
-            // Update existing row
-            Object.assign(data[index], newData);
-            gridRef.current.setCellValue(index, 'Freight', newData.Freight);
+          if (exists) {
+            // Update existing row; setRowData locates the row by primary key value
+            gridRef.current.setRowData(newData.OrderID, newData);
           } else {
             // Add new row
             gridRef.current.addRecord(newData);
@@ -165,12 +166,13 @@ function GridWithWebSocket() {
         Status: <strong>{connectionStatus}</strong>
       </div>
 
-      <GridComponent ref={gridRef} dataSource={[]} allowPaging={true}>
+      <GridComponent ref={gridRef} dataSource={[]} allowPaging={true} editSettings={{ allowAdding: true, allowDeleting: true }}>
         <ColumnsDirective>
-          <ColumnDirective field='OrderID' headerText='Order ID' width='100' />
+          <ColumnDirective field='OrderID' headerText='Order ID' isPrimaryKey={true} width='100' />
           <ColumnDirective field='CustomerID' headerText='Customer' width='120' />
           <ColumnDirective field='Freight' headerText='Freight' format='C2' />
         </ColumnsDirective>
+        <Inject services={[Page, Edit]} />
       </GridComponent>
     </div>
   );
@@ -178,6 +180,8 @@ function GridWithWebSocket() {
 
 export default GridWithWebSocket;
 ```
+
+> `setCellValue` / `setRowData` take the **primary key value**, not a row index, so `isPrimaryKey={true}` is required. `addRecord` / `deleteRecord` need the `Edit` module and `editSettings.allowAdding` / `allowDeleting`. Use a `wss://` URL in production.
 
 **Benefits:**
 - Minimal latency (true push)
@@ -197,10 +201,10 @@ export default GridWithWebSocket;
 ```tsx
 import React, { useRef, useEffect, useState } from 'react';
 import * as signalR from '@microsoft/signalr';
-import { GridComponent, ColumnsDirective, ColumnDirective, Inject, Page } from '@syncfusion/ej2-react-grids';
+import { GridComponent, ColumnsDirective, ColumnDirective, Inject, Page, Edit } from '@syncfusion/ej2-react-grids';
 
 function GridWithSignalR() {
-  const gridRef = useRef(null);
+  const gridRef = useRef<GridComponent>(null);
   const connectionRef = useRef(null);
   const [connectionState, setConnectionState] = useState('Connecting...');
 
@@ -217,13 +221,10 @@ function GridWithSignalR() {
       if (!gridRef.current || !gridRef.current.dataSource) return;
       
       const data = gridRef.current.dataSource;
-      const index = data.findIndex(o => o.OrderID === updatedOrder.OrderID);
-      
-      if (index >= 0) {
-        Object.assign(data[index], updatedOrder);
-        // Update specific cells for efficiency
-        gridRef.current.setCellValue(index, 'Freight', updatedOrder.Freight);
-        gridRef.current.setCellValue(index, 'Status', updatedOrder.Status);
+      if (data.some(o => o.OrderID === updatedOrder.OrderID)) {
+        // Update specific cells by primary key value for efficiency
+        gridRef.current.setCellValue(updatedOrder.OrderID, 'Freight', updatedOrder.Freight);
+        gridRef.current.setCellValue(updatedOrder.OrderID, 'Status', updatedOrder.Status);
       }
     });
 
@@ -237,9 +238,9 @@ function GridWithSignalR() {
       if (!gridRef.current || !gridRef.current.dataSource) return;
       
       const data = gridRef.current.dataSource;
-      const index = data.findIndex(o => o.OrderID === orderId);
-      if (index >= 0) {
-        gridRef.current.deleteRecord('OrderID', data[index]);
+      const record = data.find(o => o.OrderID === orderId);
+      if (record) {
+        gridRef.current.deleteRecord('OrderID', record);
       }
     });
 
@@ -268,14 +269,14 @@ function GridWithSignalR() {
         SignalR Status: <strong>{connectionState}</strong>
       </div>
 
-      <GridComponent ref={gridRef} dataSource={[]} allowPaging={true}>
+      <GridComponent ref={gridRef} dataSource={[]} allowPaging={true} editSettings={{ allowAdding: true, allowDeleting: true }}>
         <ColumnsDirective>
           <ColumnDirective field='OrderID' headerText='Order ID' isPrimaryKey={true} width='100' />
           <ColumnDirective field='CustomerID' headerText='Customer' width='120' />
           <ColumnDirective field='Freight' headerText='Freight' format='C2' />
           <ColumnDirective field='Status' headerText='Status' width='100' />
         </ColumnsDirective>
-        <Inject services={[Page]} />
+        <Inject services={[Page, Edit]} />
       </GridComponent>
     </div>
   );

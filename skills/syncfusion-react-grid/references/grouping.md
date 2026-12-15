@@ -7,6 +7,7 @@
 - [Initial Grouping](#initial-grouping)
 - [Group Features](#group-features)
 - [Lazy Load Grouping](#lazy-load-grouping)
+- [Expand Groups by Level](#expand-groups-by-level)
 
 ## Overview
 
@@ -301,4 +302,45 @@ const detailTemplate = (props) => {
   {/* columns */}
   <Inject services={[Group, DetailRow]} />
 </GridComponent>
+```
+
+## Expand Groups by Level
+
+When grouped by several columns, all groups render expanded by default. `groupSettings` controls which groups open initially.
+
+### By level — `defaultExpanded`
+
+Levels start at `1` for the first grouped column. A number expands groups down to that level (deeper levels stay collapsed); `-1` expands all; `0` collapses all.
+
+```tsx
+// Grouped by ShipCountry (level 1) then ShipCity (level 2): only countries are expanded
+<GridComponent
+  dataSource={data}
+  allowGrouping={true}
+  groupSettings={{ columns: ['ShipCountry', 'ShipCity'], defaultExpanded: 1 }}
+>
+  <Inject services={[Group]} />
+</GridComponent>
+```
+
+### By callback — `isGroupOpenByDefault`
+
+Called for each group caption row; return `true` to expand. The argument provides `field`, `key` and `level`.
+
+```tsx
+groupSettings={{
+  columns: ['ShipCountry', 'ShipCity'],
+  isGroupOpenByDefault: (args) => args.level === 1 && args.key === 'Germany'
+}}
+```
+
+- Keys are unique only within their parent group, so check `level` together with `key`.
+- When `isGroupOpenByDefault` is defined it takes precedence over `defaultExpanded` for the groups it is called for.
+
+### Sticky group caption — `enableSticky`
+
+`groupSettings.enableSticky: true` keeps the caption row of the current group fixed at the top while scrolling. The Grid needs a fixed `height` for the content area to scroll.
+
+```tsx
+groupSettings={{ columns: ['ShipCountry'], defaultExpanded: 1, enableSticky: true }}
 ```

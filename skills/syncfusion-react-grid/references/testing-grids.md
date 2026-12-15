@@ -29,7 +29,15 @@ Test individual grid features in isolation.
 ```tsx
 import { render, screen, waitFor, fireEvent } from '@testing-library/react';
 import '@testing-library/jest-dom';
-import GridComponent from './GridComponent';
+import { GridComponent, ColumnsDirective, ColumnDirective, Inject, Page, Sort, Filter, Edit, Toolbar } from '@syncfusion/ej2-react-grids';
+
+// The examples below render <GridComponent .../> for brevity. In a real test, add
+// <ColumnsDirective>/<ColumnDirective> children and <Inject services={[...]} /> for each feature
+// used (Page, Sort, Filter, Edit, Toolbar); without the module the feature does nothing.
+// Header cells are located by text, e.g. screen.getByText('Order ID'), since they carry
+// no data-field attribute (they have data-mappinguid and a generated uid).
+// The filter bar input is `.e-filtertext`; the sort indicator is `.e-sortfilterdiv` with
+// `.e-icon-ascending` / `.e-icon-descending`; the inline edit row is `.e-editedrow`.
 
 describe('Grid Component - Unit Tests', () => {
   
@@ -102,22 +110,18 @@ describe('Grid Component - Unit Tests', () => {
       <GridComponent dataSource={mockData} allowSorting={true} />
     );
 
-    const orderIdHeader = container.querySelector(
-      '[data-field="OrderID"] .e-headercell'
-    );
+    const orderIdHeader = screen.getByText('Order ID'); // header text from the column definition
 
     fireEvent.click(orderIdHeader);
 
     await waitFor(() => {
-      const sortIcon = orderIdHeader.querySelector('.e-sort-icon');
-      expect(sortIcon).toHaveClass('e-ascending');
+      expect(container.querySelector('.e-icon-ascending')).toBeInTheDocument();
     });
 
     fireEvent.click(orderIdHeader);
 
     await waitFor(() => {
-      const sortIcon = orderIdHeader.querySelector('.e-sort-icon');
-      expect(sortIcon).toHaveClass('e-descending');
+      expect(container.querySelector('.e-icon-descending')).toBeInTheDocument();
     });
   });
 
@@ -126,8 +130,10 @@ describe('Grid Component - Unit Tests', () => {
       <GridComponent dataSource={mockData} allowFiltering={true} />
     );
 
-    const filterInput = container.querySelector('.e-filterinput');
+    // filterSettings type 'FilterBar' (default) renders .e-filtertext inputs; Enter applies the filter
+    const filterInput = container.querySelector('.e-filtertext');
     fireEvent.change(filterInput, { target: { value: 'VINET' } });
+    fireEvent.keyUp(filterInput, { key: 'Enter', keyCode: 13 });
 
     await waitFor(() => {
       const rows = container.querySelectorAll('.e-row');
@@ -152,7 +158,7 @@ describe('Grid Component - Unit Tests', () => {
     const { container } = render(
       <GridComponent
         dataSource={mockData}
-        editSettings={{ mode: 'Inline', allowEditing: true }}
+        editSettings={{ mode: 'Normal', allowEditing: true }}
       />
     );
 
@@ -160,8 +166,7 @@ describe('Grid Component - Unit Tests', () => {
     fireEvent.doubleClick(firstRow);
 
     await waitFor(() => {
-      const editForm = container.querySelector('.e-inline-edit');
-      expect(editForm).toBeDefined();
+      expect(container.querySelector('.e-editedrow')).toBeInTheDocument();
     });
   });
 
@@ -170,7 +175,7 @@ describe('Grid Component - Unit Tests', () => {
     const { container } = render(
       <GridComponent
         dataSource={mockData}
-        editSettings={{ mode: 'Inline' }}
+        editSettings={{ mode: 'Normal', allowEditing: true }}
         actionComplete={mockSave}
       />
     );
@@ -179,9 +184,9 @@ describe('Grid Component - Unit Tests', () => {
     const firstRow = container.querySelector('.e-row');
     fireEvent.doubleClick(firstRow);
 
-    // Find save button and click
-    const saveBtn = container.querySelector('[aria-label="Save"]');
-    fireEvent.click(saveBtn);
+    // Save with the toolbar 'Update' item (toolbar={['Update']} + Toolbar module) or the Enter key
+    const input = container.querySelector('.e-editedrow input');
+    fireEvent.keyDown(input, { key: 'Enter', keyCode: 13 });
 
     await waitFor(() => {
       expect(mockSave).toHaveBeenCalled();
@@ -192,14 +197,15 @@ describe('Grid Component - Unit Tests', () => {
     const { container } = render(
       <GridComponent
         dataSource={mockData}
-        editSettings={{ allowDeleting: true }}
+        editSettings={{ allowDeleting: true, showDeleteConfirmDialog: false }}
+        toolbar={['Delete']}
       />
     );
 
     const initialRows = container.querySelectorAll('.e-row').length;
 
-    const deleteBtn = container.querySelector('[aria-label="Delete"]');
-    fireEvent.click(deleteBtn);
+    fireEvent.click(container.querySelector('.e-row')); // select a row first
+    fireEvent.click(screen.getByText('Delete')); // toolbar item
 
     await waitFor(() => {
       const finalRows = container.querySelectorAll('.e-row').length;
@@ -238,11 +244,12 @@ describe('Grid Component - Integration Tests', () => {
     );
 
     // Apply filter
-    const filterInput = container.querySelector('.e-filterinput');
+    const filterInput = container.querySelector('.e-filtertext');
     fireEvent.change(filterInput, { target: { value: 'CUST0' } });
+    fireEvent.keyUp(filterInput, { key: 'Enter', keyCode: 13 });
 
     // Sort by Freight
-    const freightHeader = container.querySelector('[data-field="Freight"] .e-headercell');
+    const freightHeader = screen.getByText('Freight');
     fireEvent.click(freightHeader);
 
     // Navigate to page 2
@@ -264,13 +271,14 @@ describe('Grid Component - Integration Tests', () => {
           mode: 'Dialog',
           allowEditing: true
         }}
+        toolbar={['Edit']}
         actionComplete={onSave}
       />
     );
 
-    // Find and click row
-    const editBtn = container.querySelector('[aria-label="Edit"]');
-    fireEvent.click(editBtn);
+    // Select a row, then click the toolbar Edit item (toolbar={['Edit']})
+    fireEvent.click(container.querySelector('.e-row'));
+    fireEvent.click(screen.getByText('Edit'));
 
     // Wait for dialog
     await waitFor(() => {
@@ -306,11 +314,12 @@ describe('Grid Component - Integration Tests', () => {
     );
 
     // Filter for 'Completed' status
-    const filterInput = container.querySelector('.e-filterinput');
+    const filterInput = container.querySelector('.e-filtertext');
     fireEvent.change(filterInput, { target: { value: 'Completed' } });
+    fireEvent.keyUp(filterInput, { key: 'Enter', keyCode: 13 });
 
     // Sort by Freight descending
-    const header = container.querySelector('[data-field="Freight"] .e-headercell');
+    const header = screen.getByText('Freight');
     fireEvent.click(header);
     fireEvent.click(header); // Second click for descending
 

@@ -116,23 +116,28 @@ Responsive width as percentage:
 
 ### Auto Width
 
-Automatically sized based on content:
-
-```tsx
-<ColumnDirective field='CustomerName' headerText='Customer' width='auto' />
-```
+`width` accepts pixels, `%` or a number; there is no `'auto'` keyword. To size to content, use the column `autoFit` property (below) or `grid.autoFitColumns(fieldNames?, startRowIndex?, endRowIndex?)`, e.g. in `dataBound`.
 
 ### Column Resize
 
 Allow users to resize columns:
 
 ```tsx
-<GridComponent allowResizing={true}>
+<GridComponent allowResizing={true} resizeSettings={{ mode: 'Auto' }}>
   <ColumnsDirective>
-    <ColumnDirective field='OrderID' headerText='Order ID' width='100' allowResizing={true} />
+    <ColumnDirective field='OrderID' headerText='Order ID' width='100' minWidth='100' maxWidth='250' />
+    <ColumnDirective field='Freight' width='100' allowResizing={false} />
   </ColumnsDirective>
+  <Inject services={[Resize]} />
 </GridComponent>
 ```
+
+- Requires the `Resize` module. `minWidth`/`maxWidth` (px) limit resizing.
+- `resizeSettings.mode`: `Normal` (fixed widths; empty space or horizontal scrollbar) or `Auto` (columns grow/shrink proportionally to fill the grid). Can be changed at runtime: `grid.resizeSettings.mode = 'Auto'`.
+- Keyboard: when the resize handle is focused, Alt+→ decreases and Alt+← increases width by `resizeSettings.resizeStep`.
+- Touch: tap the header's right edge, then drag the floating handler (appears on the left in RTL).
+- Events: `resizeStart` (cancelable: `args.cancel = true`), `resizing`, `resizeStop` (`args.column`).
+- Programmatic: `grid.getColumnByField('Freight').width = 200; grid.refreshColumns();`
 
 ### Auto-Fit Columns
 
@@ -212,10 +217,15 @@ Allow users to reorder columns:
 ```tsx
 <GridComponent allowReordering={true}>
   <ColumnsDirective>
-    <ColumnDirective field='OrderID' headerText='Order ID' allowReordering={true} />
+    <ColumnDirective field='OrderID' headerText='Order ID' allowReordering={false} />
   </ColumnsDirective>
+  <Inject services={[Reorder]} />
 </GridComponent>
 ```
+
+- Requires the `Reorder` module; set column `allowReordering={false}` to pin a column's position.
+- Events: `columnDragStart`, `columnDrag`, `columnDrop` (`ColumnDragEventArgs`: `column`, `target`).
+- Methods (indexes are 0-based): `reorderColumnByIndex(fromIndex, toIndex)`, `reorderColumnByTargetIndex(fieldName | fieldName[], toIndex)`, `reorderColumns(fromFName, toFName)`, `reorderColumnByModel(fromColumn, toColumn)` (use for stacked headers).
 
 ### Column Spanning
 
@@ -233,14 +243,19 @@ const queryCellInfo = (args) => {
 <GridComponent ref={gridRef} queryCellInfo={queryCellInfo}>
   {/* columns */}
 </GridComponent>
+
+{/* Automatic: merges adjacent cells with identical values horizontally */}
+<GridComponent dataSource={data} enableColumnSpan={true} />
 ```
+
+`colSpan` is set on `queryCellInfo` args. Same limitations as row spanning (see Row Spanning).
 
 ### Frozen Columns
 
-Keep columns visible while scrolling:
+Keep columns visible while scrolling (inject `Freeze`; prefer `freeze='Left' | 'Right' | 'Fixed'`, see [frozen.md](frozen.md)):
 
 ```tsx
-<ColumnDirective field='OrderID' headerText='Order ID' width='100' isFrozen={true} />
+<ColumnDirective field='OrderID' headerText='Order ID' width='100' freeze='Left' />
 <ColumnDirective field='CustomerID' headerText='Customer' width='120' />
 ```
 
@@ -277,6 +292,22 @@ import { GridComponent, ColumnsDirective, ColumnDirective, Inject, Filter, Sort,
 - AutoFit
 - Column Chooser
 - Custom menu items
+
+```tsx
+const columnMenuItems = [{ text: 'Clear Sorting', id: 'gridclearsorting' }]; // replaces default items
+const columnMenuClick = (args) => { if (args.item.id === 'gridclearsorting') grid.clearSorting(); };
+const columnMenuOpen = (args) => {            // per-column customization
+  for (const item of args.items) {
+    if (item.text === 'Filter' && args.column.field === 'OrderID') item.hide = true;
+  }
+};
+<GridComponent showColumnMenu={true} columnMenuItems={columnMenuItems}
+  columnMenuClick={columnMenuClick} columnMenuOpen={columnMenuOpen}>
+  <ColumnsDirective>
+    <ColumnDirective field='OrderID' showColumnMenu={false} /> {/* no menu for this column */}
+  </ColumnsDirective>
+</GridComponent>
+```
 
 ### Foreign Key Column
 
@@ -320,22 +351,119 @@ export default App;
 - Works with filtering and sorting
 - Supports hierarchical data
 
+**Foreign Key Scenarios:**
+- `foreignKeyField` defaults to `field`; set it only when the foreign source key name differs. `foreignKeyValue` is the field displayed.
+- **Remote data**: set column `dataSource` to a `DataManager` (e.g. `ODataV4Adaptor`/`UrlAdaptor`, `crossDomain: true`).
+- **Custom edit control** (default is `DropDownList`): `edit={{ create, write, read, destroy }}`. `write(args)` gets `args.element`, `args.column`, `args.foreignKeyData`; `read` must return the *key* (e.g. EmployeeID), not the display text. Needs `isPrimaryKey` on a column and `Edit` injected.
+- **Custom filter UI** (default is `AutoComplete`): `filter={{ ui: { create, write, read } }}`; in `read` call `args.fltrObj.filterByColumn(args.column.field, args.operator, value)`.
+- **Filter bar template**: `filterBarTemplate={{ create, write }}`; filter via `grid.filterByColumn('EmployeeID','equal',v)` and clear with `grid.removeFilteredColsByField('EmployeeID')`.
+- **Aggregates**: built-in types don't work on FK columns; use `type='Custom'` with `customAggregate` and `getForeignData(grid.getColumnByField(col.field), rowObj)[0]` (import from `@syncfusion/ej2-react-grids`); inject `Aggregate`.
+- **Column template**: in `template`, the FK record is `props.foreignKeyData` (guard for undefined), e.g. `props.foreignKeyData.ContactName`.
+- **Multiple FK columns** are allowed (each with its own `dataSource`); combine with `validationRules={{ required: true }}` when editing.
+
+```tsx
+const edit = {
+  create: () => createElement('input'),
+  write: (args: any) => {
+    ac = new AutoComplete({ dataSource: new DataManager(employeeData),
+      fields: { value: args.column.foreignKeyValue },
+      value: args.foreignKeyData[0][args.column.foreignKeyValue] });
+    ac.appendTo(args.element);
+  },
+  read: () => {
+    const r = new DataManager(employeeData).executeLocal(new Query().where('FirstName', 'equal', ac.value));
+    return r.length && getValue('EmployeeID', r[0]);
+  },
+  destroy: () => ac.destroy()
+};
+```
+
 ### Column Chooser
 
 Allow users to show/hide columns dynamically:
 
 ```tsx
-import { GridComponent, Inject, ColumnChooser, ColumnMenu } from '@syncfusion/ej2-react-grids';
+import { GridComponent, Inject, ColumnChooser, Toolbar } from '@syncfusion/ej2-react-grids';
 
-<GridComponent toolbar={['ColumnChooser']} showColumnMenu={true}>
+<GridComponent toolbar={['ColumnChooser']} showColumnChooser={true}>
   <ColumnsDirective>
-    <ColumnDirective field='OrderID' headerText='Order ID' width='100' showColumnChooser={true} />
-    <ColumnDirective field='CustomerID' headerText='Customer' width='120' showColumnChooser={true} />
-    <ColumnDirective field='OrderDate' headerText='Order Date' width='130' showColumnChooser={true} />
+    <ColumnDirective field='OrderID' headerText='Order ID' width='100' />
+    <ColumnDirective field='CustomerID' headerText='Customer' width='120' />
+    <ColumnDirective field='OrderDate' headerText='Order Date' width='130' />
   </ColumnsDirective>
-  <Inject services={[ColumnChooser, ColumnMenu]} />
+  <Inject services={[ColumnChooser, Toolbar]} />
 </GridComponent>
 ```
+
+#### Column Chooser Modes
+
+The Grid supports two column chooser modes that control how visibility changes are applied:
+
+**Mode 1: Default Mode**
+Changes apply only after clicking the "OK" button in the column chooser dialog:
+
+```tsx
+<GridComponent dataSource={data} toolbar={['ColumnChooser']} showColumnChooser={true} columnChooserSettings={{ mode: 'Default' }}>
+  <ColumnsDirective>
+    <ColumnDirective field='OrderID' headerText='Order ID' width='100' />
+    <ColumnDirective field='CustomerName' headerText='Customer Name' width='150' />
+  </ColumnsDirective>
+  <Inject services={[ColumnChooser, Toolbar]} />
+</GridComponent>
+```
+
+**Mode 2: Immediate Mode**
+Column visibility changes apply automatically when checked/unchecked without clicking OK:
+
+```tsx
+function App() {
+  const columnChooserSettings: ColumnChooserSettingsModel = { 
+    mode: 'Immediate',
+    immediateModeDelay: 500 // Optional: delay in ms before applying changes
+  };
+
+  return (
+    <GridComponent dataSource={data} toolbar={['ColumnChooser']} showColumnChooser={true} columnChooserSettings={columnChooserSettings}>
+      <ColumnsDirective>
+        <ColumnDirective field='OrderID' headerText='Order ID' width='100' />
+        <ColumnDirective field='CustomerName' headerText='Customer Name' width='150' />
+      </ColumnsDirective>
+      <Inject services={[ColumnChooser, Toolbar]} />
+    </GridComponent>
+  );
+}
+```
+
+#### Hide Specific Column from Chooser
+
+Prevent certain columns from appearing in the column chooser:
+
+```tsx
+<ColumnDirective 
+  field='OrderID' 
+  headerText='Order ID' 
+  width='100' 
+  showInColumnChooser={false} 
+/>
+```
+
+#### Column Chooser Event and Templates
+
+`beforeOpenColumnChooser` args (`ColumnChooserEventArgs`: `element`, `columns`, `dialogInstance`, `searchOperator`) allow customizing the list:
+
+```tsx
+const beforeOpenColumnChooser = (args) => {
+  args.columns = args.columns.filter((c) => c.field !== 'Freight'); // change the listed columns
+};
+<GridComponent showColumnChooser={true} toolbar={['ColumnChooser']}
+  beforeOpenColumnChooser={beforeOpenColumnChooser}
+  columnChooserSettings={{ headerTemplate, template, footerTemplate }} />
+```
+
+- `columnChooserSettings.headerTemplate` / `template` (content, e.g. TreeView) / `footerTemplate` (replaces default OK/Cancel).
+- Search box: `columnChooserSettings.enableSearching` (default `true`); default search `operator` is `startsWith` (set `operator: 'contains'` etc.). `ignoreAccent` (default `false`) ignores diacritics.
+- `columnChooserSettings.allowReordering` (default `false`): reorder columns inside the chooser by drag/drop or Alt+Up/Down; needs grid `allowReordering` and `Reorder` injected. `renderCustomColumnChooser` replaces the default UI.
+- Open externally: `grid.openColumnChooser(x, y)`.
 
 ### Multi-Column Header
 
@@ -358,24 +486,19 @@ Group columns under a single header:
 
 ### Column Styling
 
-Apply custom CSS classes and styling:
+Column has no `cssClass`/`customClass` property. Use `customAttributes` (applied to the column's cells) or `queryCellInfo`:
 
 ```tsx
 <ColumnDirective
   field='Freight'
   headerText='Freight'
-  customClass='high-value-cell'
-  cssClass='freight-column'
+  customAttributes={{ class: 'freight-column' }}
   width='120'
 />
 
 <style>{`
   .freight-column {
     background-color: #f0f0f0;
-  }
-  
-  .high-value-cell {
-    color: green;
     font-weight: bold;
   }
 `}</style>
@@ -409,7 +532,7 @@ Validate column data during editing:
     <ColumnDirective
       field='OrderID'
       headerText='Order ID'
-      isprimarykey={true}
+      isPrimaryKey={true}
       validationRules={{ required: true }}
     />
     <ColumnDirective
@@ -433,28 +556,34 @@ Span a cell across multiple rows:
 ```tsx
 const gridRef = useRef(null);
 
-const rowDataBound = (args) => {
-  if (args.data.OrderID === 10248) {
-    args.rowSpan = { OrderID: 2 }; // Span 2 rows
+// rowSpan is set on queryCellInfo args (not rowDataBound)
+const queryCellInfo = (args) => {
+  if (args.data.OrderID === 10248 && args.column.field === 'CustomerID') {
+    args.rowSpan = 2; // merge this cell with the next row's cell
   }
 };
 
-<GridComponent ref={gridRef} rowDataBound={rowDataBound}>
+<GridComponent ref={gridRef} queryCellInfo={queryCellInfo}>
   {/* columns */}
 </GridComponent>
+
+{/* Automatic: merges adjacent cells with identical values */}
+<GridComponent dataSource={data} enableRowSpan={true} />
 ```
+
+Row/column spanning limitations: `updateCell` does not work on spanned cells; not compatible with virtualization, infinite scrolling, grouping, row drag and drop, autofill, editing (inline/batch/CRUD), detail template, export, foreign key, hierarchy grid.
 
 ### Column Lock
 
-Lock columns from interacting with other columns:
+`lockColumn` (default `false`) prevents the column from being reordered and other columns from being dropped before it:
 
 ```tsx
-<ColumnDirective field='OrderID' headerText='Order ID' allowGrouping={false} allowSorting={false} />
+<ColumnDirective field='OrderID' headerText='Order ID' lockColumn={true} />
 ```
 
 ### Stack Column
 
-Stack columns for responsive views:
+Stacked header: nest `columns` under a parent `headerText` (same mechanism as Multi-Column Header):
 
 ```tsx
 <GridComponent dataSource={stackedHeaderData}>

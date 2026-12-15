@@ -99,6 +99,8 @@ const pdfExportProperties = {
 gridRef.current.pdfExport(pdfExportProperties);
 ```
 
+Other `PdfExportProperties`: `columns`, `includeHiddenColumn`, `exportType` (`'AllPages'` default | `'CurrentPage'`), `theme` (`header`/`record`/`caption`), `query`, `hierarchyExportMode`, `allowHorizontalOverflow`, `multipleExport`. Header/footer `contents[].type` is `'Text' | 'Image' | 'Line' | 'PageNumber'`. `pdfExport(props, isMultipleExport, pdfDoc, isBlob)` returns a Promise. `beforePdfExport` args include `cancel`.
+
 ### Export Selected Records
 
 ```tsx
@@ -124,7 +126,7 @@ const pdfExportProperties = {
         type: 'Text',
         value: 'Orders Report',
         position: { x: 150, y: 50 },
-        style: { fontSize: 20, fontFamily: 'Calibri' }
+        style: { fontSize: 20, textBrushColor: '#000000' }
       }
     ]
   }
@@ -143,9 +145,12 @@ const pdfExportProperties = {
     contents: [
       {
         type: 'Text',
-        value: 'Page {$current} of {$total}',
-        position: { x: 150, y: 20 },
-        style: { fontSize: 10 }
+        type: 'PageNumber',
+        pageNumberType: 'Numeric',
+        format: 'Page {$current} of {$total}',
+        position: { x: 250, y: 20 },
+        size: { height: 20, width: 100 },
+        style: { textBrushColor: '#000000', fontSize: 10 }
       }
     ]
   }
@@ -163,15 +168,14 @@ const pdfExportProperties = {
     contents: [
       {
         type: 'Image',
-        src: 'logo.png',
-        position: { x: 300, y: 50 },
-        width: 50,
-        height: 50
+        src: 'data:image/png;base64,...',  // base64 data URL
+        position: { x: 10, y: 10 },
+        size: { height: 50, width: 50 }
       },
       {
         type: 'Text',
         value: 'Company Orders',
-        position: { x: 350, y: 50 }
+        position: { x: 80, y: 20 }
       }
     ]
   }
@@ -180,35 +184,22 @@ const pdfExportProperties = {
 gridRef.current.pdfExport(pdfExportProperties);
 ```
 
+## Additional Export Scenarios (official docs)
+
+- Toolbar item id is `{gridId}_pdfexport`; set an `id` on the grid and `allowPdfExport={true}`.
+- Row/column spans: set `args.rowSpan`/`args.colSpan` in `queryCellInfo` (grid) and `args.cell.rowSpan` / `args.colSpan` in `pdfQueryCellInfo` (export). Set `gridLines='Both'`.
+- Remove the header row: in `pdfHeaderQueryCellInfo` set `args.cell.value = ''` and `args.cell.height = ''`.
+- Other export events: `pdfQueryCellInfo`, `pdfHeaderQueryCellInfo`, `pdfExportComplete` (use it to reset spinner/merge state).
+- Exporting multiple grids is not supported with server-side export.
+
 ## Server-Side Export
 
 ### Server-Side PDF Export
 
-```tsx
-const onActionBegin = (args) => {
-  if (args.requestType === 'pdfexport') {
-    fetch('/api/grid/export-pdf', {
-      method: 'POST',
-      body: JSON.stringify(gridRef.current.getCurrentViewRecords())
-    })
-    .then(response => response.blob())
-    .then(blob => {
-      const url = window.URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = 'orders.pdf';
-      link.click();
-    });
-  }
-};
+`serverPdfExport(url, headers?)` posts the grid model to your server endpoint, which builds the PDF (there is no `actionBegin` request type for this). The server must use the matching Syncfusion server library.
 
-<GridComponent
-  dataSource={data}
-  actionBegin={onActionBegin}
-  allowPdfExport={true}
->
-  {/* columns */}
-</GridComponent>
+```tsx
+gridRef.current?.serverPdfExport('https://your-host/api/Grid/PdfExport');
 ```
 
 ### Export with Summary
@@ -221,7 +212,7 @@ const pdfExportProperties = {
     contents: [
       {
         type: 'Text',
-        value: `Total Records: ${gridRef.current.pageSettings.totalRecordsCount}`,
+        value: `Total Records: ${gridRef.current.getCurrentViewRecords().length}`,
         position: { x: 200, y: 20 }
       },
       {

@@ -22,7 +22,7 @@ Editing enables users to create, update, and delete records directly in the grid
 ### Inject Edit Module
 
 ```tsx
-import { GridComponent, Inject, Edit } from '@syncfusion/ej2-react-grids';
+import { GridComponent, ColumnsDirective, ColumnDirective, Inject, Edit, Toolbar } from '@syncfusion/ej2-react-grids';
 
 <GridComponent dataSource={data}>
   <Inject services={[Edit]} />
@@ -61,7 +61,7 @@ Edit single row inline:
 
 ```tsx
 const editSettings = {
-  mode: 'Inline',
+  mode: 'Normal',
   allowEditing: true,
   allowAdding: true,
   allowDeleting: true
@@ -91,6 +91,35 @@ const editSettings = {
 </GridComponent>
 ```
 
+### Cell Editing
+
+`editSettings.mode` is `Normal` (inline editing, default), `Batch` or `Dialog` in the public docs. The 35.2.x package also accepts `'Cell'` (typings and `CellEdit` in the compiled edit module), but the docs do not describe it, so this skill does not rely on it. For documented cell-level editing use `mode: 'Batch'` (cells edit on double-click; call `grid.editCell(rowIndex, field)` to start from code, see Single-Click Cell Editing).
+
+```tsx
+const editSettings = { mode: 'Batch', allowEditing: true };
+<GridComponent editSettings={editSettings}>
+  {/* columns */}
+  <Inject services={[Edit]} />
+</GridComponent>
+```
+
+### Batch Confirmation, Cancel and New Row Position
+
+```tsx
+// showConfirmDialog (default true): confirm on Update/Cancel; showDeleteConfirmDialog (default false): confirm on delete
+const editSettings = { mode: 'Batch', allowEditing: true, allowAdding: true, allowDeleting: true,
+  showConfirmDialog: false, showDeleteConfirmDialog: true,
+  newRowPosition: 'Bottom' }; // 'Top' (default) | 'Bottom'; Normal and Batch modes only
+
+// Block operations per row in batch mode (set args.cancel = true)
+<GridComponent editSettings={editSettings}
+  cellEdit={(args) => { if (args.rowData.Role === 'Admin') args.cancel = true; }}
+  beforeBatchAdd={(args) => { if (!canAdd) args.cancel = true; }}
+  beforeBatchDelete={(args) => { if (args.rowData.Role === 'Admin') args.cancel = true; }} />
+```
+
+With `newRowPosition: 'Bottom'`, pressing Tab in the last cell adds another row. Customize the delete dialog text with `L10n.load({'en-US': {grid: {OKButton, CancelButton, ConfirmDelete}}})` and set `grid.editModule.dialogObj.header` in `toolbarClick`.
+
 ### Dialog Editing
 
 Edit in a modal dialog:
@@ -113,14 +142,16 @@ const editSettings = {
 
 ### Edit Triggers
 
-- Double-click: Open edit dialog
+- Double-click a row: starts editing in the configured mode (on by default; disable with `allowEditOnDblClick: false`)
 - Toolbar buttons: Click Edit/Add/Delete buttons
 - Keyboard: Press F2 to edit, Insert for add, Delete to remove
-- Programmatic: Call methods
+- Programmatic: `addRecord`, `startEdit`, `deleteRecord`, `endEdit`, `closeEdit`
+
+> ⚠️ If editing/deleting only works on the first row, no column has `isPrimaryKey={true}`.
 
 ```tsx
 const editSettings = {
-  allowEditOnDblClick: true,  // Enable double-click editing
+  allowEditOnDblClick: true,  // default true
   allowEditing: true,
   mode: 'Dialog'
 };
@@ -129,6 +160,8 @@ const editSettings = {
   {/* columns */}
 </GridComponent>
 ```
+
+Other `editSettings` options: `allowNextRowEdit` (default false; Tab/Enter moves editing to the next row), `showAddNewRow` (default false; shows a permanent add-row form), `template`/`headerTemplate`/`footerTemplate` (Dialog mode), `dialog` (dialog `IDialogUI` options such as `params`, `closeOnEscape`), `enableBatchUndoRedo` (undo/redo of committed batch saves; needs `enableUndoRedo`).
 
 ### Primary Key Requirement
 
@@ -207,18 +240,19 @@ Always match the validation rule to the column's data type. Using the wrong rule
 
 ### Custom Validation
 
+Pass `[fn, message]` as a rule value inside `validationRules` (there is no `customValidate` column property):
+
 ```tsx
 const customFn = (args) => {
   return args['value'].length >=5;
 };
-const orderIDRules = { required: true };
 const customerIDRules = {
   minLength: [customFn, 'Need atleast 5 letters'],
   required: true
 };
 <ColumnDirective
   field='CustomerID'
-  customValidate={customerIDRules}
+  validationRules={customerIDRules}
 />
 ```
 
@@ -296,11 +330,9 @@ function GridWithBatchEditing() {
   const gridRef = useRef(null);
 
   const batchAdd = () => {
-    const newRecords = [
-      { OrderID: 10251, CustomerID: 'VICTE', Freight: 41.34 },
-      { OrderID: 10252, CustomerID: 'SUPRD', Freight: 51.30 }
-    ];
-    gridRef.current.addRecord(newRecords);
+    // addRecord(data?, index?) takes a single record; call it once per row
+    gridRef.current.addRecord({ OrderID: 10251, CustomerID: 'VICTE', Freight: 41.34 });
+    gridRef.current.addRecord({ OrderID: 10252, CustomerID: 'SUPRD', Freight: 51.30 });
   };
 
   const batchSave = () => {
@@ -344,6 +376,96 @@ function GridWithBatchEditing() {
 }
 
 export default GridWithBatchEditing;
+```
+
+### Undo/Redo for Batch Editing
+
+It automatically tracks all changes (cell edits, row additions, and row deletions) and allows users to revert or reapply them before saving.
+
+- **Undo**: Reverts the last change (edit, add, or delete operation) — Press **Ctrl + Z** (**Cmd + Z** on macOS)
+- **Redo**: Restores an undo action — Press **Ctrl + Y** or **Ctrl + Shift + Z** (**Cmd + Shift + Z** on macOS)
+- Works when `editSettings.enableUndoRedo: true` is set. This property is in `editSettings`, not on the grid.
+- Undo/Redo buttons appear in the toolbar when the `'Undo'` and `'Redo'` items are added
+- `undoEdit()` and `redoEdit()` run the same actions from code. They need `enableUndoRedo`; `enableBatchUndoRedo` is not required.
+- Default stack limit: 20 actions (controlled by `undoRedoLimit` property)
+- `enableBatchUndoRedo: true` (with `enableUndoRedo`) also makes committed batch saves (after **Update**) undoable. Undo of a remote save is best-effort, not atomic: a failing request stops the replay and leaves earlier replayed records changed.
+- Keyboard undo is ignored while a single-row editor is open, except in Batch mode.
+
+#### Enable Undo/Redo
+
+```tsx
+import React from 'react';
+function GridWithUndoRedo() {
+    const editOptions: EditSettingsModel = { allowEditing: true, mode: 'Batch', enableUndoRedo: true};
+    const toolbarOptions: ToolbarItems[] = ['Add', 'Delete', 'Update', 'Cancel', 'Undo', 'Redo'];
+    return (
+        <GridComponent dataSource={inventoryStoreData} editSettings={editOptions} allowPaging={true} toolbar={toolbarOptions} height={265}>
+            <ColumnsDirective>
+                <ColumnDirective field='ID' headerText='ID' width='120' textAlign="Right" isPrimaryKey={true}/>
+                <ColumnDirective field='VendorA' headerText='Vendor A (units)' width='160' textAlign='Right' editType='numericedit'/>
+            </ColumnsDirective>
+            <Inject services={[Edit, Toolbar, Page]} />
+        </GridComponent>
+    );
+}
+export default GridWithUndoRedo;
+```
+
+#### Control Undo/Redo Stack Limit
+
+The `undoRedoLimit` property (in `editSettings`) controls the maximum number of undo and redo actions stored in the stack. Default value is `20` actions.
+
+```tsx
+const editOptions: EditSettingsModel = { allowEditing: true, mode: 'Batch', enableUndoRedo: true, undoRedoLimit: 50 }; // Increase to 50 actions (default is 20)
+```
+
+### Cancel Cell Editing Based on Condition
+
+Cancel the edit operations for a particular cell based on specific conditions. In Batch mode use the `cellEdit` event (`args.rowData`, `args.columnName`, `args.cancel`); `actionBegin` does not fire per cell.
+
+```tsx
+function GridWithCancelEditing() {
+  const handleCellEdit = (args) => {
+    // Prevent editing completed orders
+    if (args.rowData['Status'] === 'Completed') {
+      args.cancel = true;
+    }
+    // Prevent editing specific columns
+    if (args.columnName === 'OrderID') {
+      args.cancel = true;
+    }
+  };
+  return (
+    <GridComponent dataSource={data} editSettings={{ mode: 'Batch', allowEditing: true }} cellEdit={handleCellEdit}>
+      {/* columns */}
+      <Inject services={[Edit]} />
+    </GridComponent>
+  );
+}
+```
+
+### Single-Click Cell Editing
+
+Enable cell editing with a single click instead of double-click:
+
+```tsx
+import React, { useRef } from 'react';
+function GridWithSingleClickEditing() {
+  const gridRef = useRef(null);
+  const onClick = (args) => {
+    if (args.target.classList.contains('e-rowcell')) {
+      const rowIndex = parseInt(args.target.getAttribute('data-index'));
+      const colIndex = parseInt(args.target.getAttribute('aria-colindex')) - 1;
+      gridRef.current.editModule.editCell(rowIndex, gridRef.current.getColumnByIndex(colIndex).field);
+    }
+  };
+  return (
+    <GridComponent ref={gridRef} dataSource={data} editSettings={{ mode: 'Batch', allowEditing: true }} onClick={onClick}>
+      {/* columns */}
+      <Inject services={[Edit]} />
+    </GridComponent>
+  );
+}
 ```
 
 ### Edit Events
@@ -457,6 +579,8 @@ function GridWithConditionalEditing() {
 
 ### Editor Components
 
+Official pattern for `editTemplate` (enum/foreign-key columns, e.g. `DropDownListComponent`/`ComboBoxComponent` with `id` = field name): copy the row in `actionBegin` (`beginEdit`/`add`: `orderData = {...args.rowData}`), bind `value={orderData.Field}`, and on `save` copy the editor value back (`args.data.Field`). Foreign-key columns need the `ForeignKey` module injected.
+
 Use custom editor components for different data types:
 
 ```tsx
@@ -503,9 +627,9 @@ const dateTemplate = (props) => {
 
 ### Grid State Persistence with Editing
 
-> 🔒 **Security Warning:** `localStorage` and `sessionStorage` store data **unencrypted** in the browser. **Never store sensitive data** (passwords, tokens, PII, payment info, user secrets, authentication credentials) in persisted TreeGrid state. State persistence is safe for **UI state only** (expand/collapse state, page number, sort order, column visibility, filter selections). For sensitive configuration or user data, use secure server-side session storage instead.
+> 🔒 **Security Warning:** `localStorage` and `sessionStorage` store data **unencrypted** in the browser. **Never store sensitive data** (passwords, tokens, PII, payment info, user secrets, authentication credentials) in persisted Grid state. State persistence is safe for **UI state only** (expand/collapse state, page number, sort order, column visibility, filter selections). For sensitive configuration or user data, use secure server-side session storage instead.
 
-Save and restore grid state including edited changes:
+Save and restore grid UI state (edits are not persisted this way; for built-in persistence set `enablePersistence` or use `getPersistData()`). Assumes `useEffect` is imported from React:
 
 ```tsx
 function GridWithStatePersistence() {

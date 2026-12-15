@@ -63,12 +63,31 @@ export default App;
 
 ### Case-Sensitive Search
 
+Search is case-insensitive by default (`ignoreCase: true`). Set `ignoreCase: false` for exact-case matching:
+
 ```tsx
-const handleSearch = (searchValue) => {
-  const searchKey = gridRef.current.search;
-  // Search is case-insensitive by default
-  gridRef.current.search(searchValue); // Case-insensitive
-};
+<GridComponent dataSource={data} searchSettings={{ ignoreCase: false }} toolbar={['Search']}>
+  <Inject services={[Search, Toolbar]} />
+</GridComponent>
+```
+
+### Immediate Search Mode
+
+`searchSettings.mode` is `'Default'` (default: search when the user runs the search) or `'Immediate'` (search after typing stops).
+
+- `Immediate` applies only to the toolbar **Search** box (the `'Search'` toolbar item). Each keystroke restarts a timer; the search runs when the timer fires, after `immediateModeDelay` ms (default 1500).
+- Calling `search(text)` in code always searches at once, in both modes.
+- Needs the `Toolbar` and `Search` modules and the `'Search'` toolbar item.
+
+```tsx
+<GridComponent
+  dataSource={data}
+  toolbar={['Search']}
+  searchSettings={{ mode: 'Immediate', immediateModeDelay: 500 }}
+>
+  {/* columns */}
+  <Inject services={[Toolbar, Search]} />
+</GridComponent>
 ```
 
 ### Clear Search
@@ -88,25 +107,64 @@ const clearSearch = () => {
 ```tsx
 const onActionComplete = (args) => {
   if (args.requestType === 'searching') {
-    console.log('Search completed');
-    console.log('Filtered rows:', args.data?.length);
+    console.log('Search completed for:', args.searchString);
   }
 };
 
 <GridComponent
   dataSource={data}
+  toolbar={['Search']}
   actionComplete={onActionComplete}
 >
   {/* columns */}
+  <Inject services={[Search, Toolbar]} />
 </GridComponent>
 ```
 
 ## Advanced Search Features
 
+### Search Settings Reference and Clearing
+
+`searchSettings` options: `fields` (default `[]` = all bound columns), `operator` (`contains` default; also `startswith`, `endswith`, `equal`, `notequal`), `key` (search text), `ignoreCase` (default `true`), `ignoreAccent` (default `false`; `"café"` matches `"cafe"` when true), `mode` and `immediateModeDelay`. Setting them at render applies an initial search. Clear a search by setting `grid.searchSettings.key = ''`.
+
+### Search Formatted Values
+
+Search matches raw data by default. To match displayed (formatted) values, cancel the `searching` action and build an OR predicate with `valueFormatterService.fromView`:
+
+```tsx
+import { Predicate, Query } from '@syncfusion/ej2-data';
+
+const actionBegin = (args) => {
+  if (args.requestType === 'searching') {
+    args.cancel = true;
+    setTimeout(() => {
+      let predicate = null;
+      grid.getColumns().forEach((col) => {
+        const val = grid.valueFormatterService.fromView(args.searchString, col.getParser(), col.type);
+        if (val) {
+          predicate = predicate
+            ? predicate.or(col.field, 'contains', val, true, true)
+            : new Predicate(col.field, 'contains', val, true, true);
+        }
+      });
+      grid.query = new Query().where(predicate);
+    }, 200);
+  }
+};
+// Reset when the search box is emptied and Enter is pressed
+const keyPressed = (args) => {
+  if (args.key === 'Enter' && args.target?.closest('.e-search') && args.target.value === '') {
+    args.cancel = true;
+    grid.query = new Query();
+  }
+};
+```
+
 ### Column-Specific Search
 
 ```tsx
 import React, { useState, useRef } from 'react';
+import { GridComponent, Inject, Filter } from '@syncfusion/ej2-react-grids';
 
 function GridWithColumnSearch() {
   const gridRef = useRef(null);
@@ -115,7 +173,7 @@ function GridWithColumnSearch() {
 
   const handleColumnSearch = (value) => {
     setSearchValue(value);
-    gridRef.current.filterByColumn(searchColumn, 'contains', value, false);
+    gridRef.current.filterByColumn(searchColumn, 'contains', value); // use clearFiltering() when value is empty
   };
 
   return (
@@ -192,6 +250,7 @@ export default GridWithDebouncedSearch;
 
 ```tsx
 function GridWithSearchHighlight() {
+  const gridRef = useRef(null);
   const [searchTerm, setSearchTerm] = useState('');
 
   const queryCellInfo = (args) => {
@@ -221,12 +280,7 @@ function GridWithSearchHighlight() {
         queryCellInfo={queryCellInfo}
       >
         {/* columns */}
-        <style>{`
-          .highlight-search {
-            background-color: #ffeb3b;
-            font-weight: bold;
-          }
-        `}</style>
+        <Inject services={[Search]} />
       </GridComponent>
     </div>
   );
@@ -235,20 +289,6 @@ function GridWithSearchHighlight() {
 export default GridWithSearchHighlight;
 ```
 
-### Search with Highlighting
-
-```tsx
-const handleSearch = (searchValue) => {
-  gridRef.current.search(searchValue);
-
-  // Add custom highlighting logic
-  const cells = document.querySelectorAll('.e-grid .e-gridcell');
-  cells.forEach(cell => {
-    if (cell.textContent.toLowerCase().includes(searchValue.toLowerCase())) {
-      cell.classList.add('search-highlight');
-    } else {
-      cell.classList.remove('search-highlight');
-    }
-  });
-};
+```css
+.highlight-search { background-color: #ffeb3b; font-weight: bold; }
 ```

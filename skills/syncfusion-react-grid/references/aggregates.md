@@ -41,7 +41,7 @@ import {
   Aggregate
 } from '@syncfusion/ej2-react-grids';
 
-<GridComponent dataSource={data}>
+<GridComponent dataSource={data} /* aggregates={[...]} also accepted (see Reactive Updates) */>
   <ColumnsDirective>
     <ColumnDirective field='Freight' headerText='Freight' format='C2' />
   </ColumnsDirective>
@@ -69,6 +69,9 @@ import {
 | `Max` | Maximum value | `type='Max'` |
 | `TrueCount` | Count of true values | `type='TrueCount'` |
 | `FalseCount` | Count of false values | `type='FalseCount'` |
+| `Custom` | Result of `customAggregate` | `type='Custom'` (see Custom Aggregates) |
+
+`type` accepts one value or an array. Other `AggregateColumn` props: `columnName` (column under which the value renders; defaults to `field`), `format`, `footerTemplate`, `groupFooterTemplate`, `groupCaptionTemplate`. Template contexts also expose `field`, `headerText` and `key` for group templates. Group aggregates require the `Group` module plus `Aggregate`; `groupSettings.disablePageWiseAggregates` computes them over all pages.
 
 ## Footer Aggregates
 
@@ -182,7 +185,7 @@ Display summaries in group caption row:
 const groupCaption = (props) => {
   return (
     <div>
-      <strong>{props.ShipCountry}</strong> - {props.Sum} items
+      <strong>{props.headerText}: {props.key}</strong> - {props.Count} orders
     </div>
   );
 };
@@ -196,32 +199,79 @@ const groupCaption = (props) => {
 
 ## Custom Aggregates
 
-Create custom aggregate calculations:
+Create custom aggregate calculations. Set `type='Custom'` and provide `customAggregate(data, column)`. For the footer, `data` is the whole dataset (an array); for group footers/captions it is the current group object (`data.result` holds its records, `data.count` its size). Read the result in the template as `${Custom}` (function templates: `props.Custom`).
 
 ```tsx
-const customAggregate = (args) => {
-  const total = args.reduce((acc, item) => acc + item.Freight, 0);
-  return (total / args.length) * 1.1; // 10% markup
+const customAggregate = (data, column) => {
+  const records = Array.isArray(data) ? data : data.result;
+  return records.filter((r) => r.Freight > 50).length;
 };
 
 <AggregateColumnDirective
   field='Freight'
+  type='Custom'
   customAggregate={customAggregate}
-  footerTemplate={`Custom: \${customAggregate}`}
+  footerTemplate={'Freight > 50: ${Custom}'}
 />
 ```
 
 ### Complex Custom Aggregate
 
 ```tsx
-const calculateMedian = (field, records) => {
-  const values = records.map(r => r[field]).sort((a, b) => a - b);
+const median = (data, column) => {
+  const records = Array.isArray(data) ? data : data.result;
+  const values = records.map(r => r[column.field]).sort((a, b) => a - b);
   const mid = Math.floor(values.length / 2);
   return values.length % 2 !== 0
     ? values[mid]
     : (values[mid - 1] + values[mid]) / 2;
 };
 ```
+
+`customAggregate` may also be a string naming a global function (resolved on `window`). Several types can be combined: `type={['Sum', 'Custom']}`.
+
+## Multiple Types in One Column and Remote Data
+
+`type` accepts an array to show several values in one summary row (separate `AggregateDirective` elements render separate rows):
+
+```tsx
+const aggregates = [{
+  columns: [{ type: ['Sum', 'Max', 'Min'], field: 'Freight', format: 'C2',
+    footerTemplate: 'Sum: ${Sum}, Min: ${Min}, Max: ${Max}' }]
+}];
+```
+
+With remote data the grid loads one page, so footer totals cover only the current page by default. For whole-dataset totals the server must return `{ result, count, aggregate }`, e.g. `aggregate: { "Freight - Sum": 12345.67, "Freight - Average": 456.78 }`. `count` is the total after filtering.
+
+## Footer Aggregates with Column Virtualization
+
+Column virtualization renders only visible columns to improve performance. Footer aggregates stay visible while scrolling horizontally. Import `VirtualScroll` alongside `Aggregate`.
+
+### Simple Setup
+
+```tsx
+<GridComponent dataSource={data} enableColumnVirtualization={true}>
+  <ColumnsDirective>
+    <ColumnDirective field='OrderID' headerText='Order ID' width='100' />
+    <ColumnDirective field='Amount' headerText='Amount' width='100' />
+  </ColumnsDirective>
+  <AggregatesDirective>
+    <AggregateDirective>
+      <AggregateColumnsDirective>
+        <AggregateColumnDirective field='Amount' type='Sum' footerTemplate='Total: ${Sum}'/>
+      </AggregateColumnsDirective>
+    </AggregateDirective>
+  </AggregatesDirective>
+  <Inject services={[Aggregate, VirtualScroll]} />
+</GridComponent>
+```
+
+### Key Points
+
+- **Enable column virtualization:** Set `enableColumnVirtualization={true}`
+- **Inject VirtualScroll module:** Add `VirtualScroll` to services
+- **Aggregates work normally:** Define footer aggregates as usual
+- **Scrolling:** Footer stays visible and shows correct aggregate values
 
 ## Reactive Updates
 
@@ -248,6 +298,7 @@ function App() {
         <AggregatesDirective>
           {/* aggregate definitions */}
         </AggregatesDirective>
+        <Inject services={[Aggregate]} />
       </GridComponent>
     </div>
   );
@@ -278,5 +329,6 @@ const aggregates = [
 
 <GridComponent dataSource={data} aggregates={aggregates}>
   {/* columns and other configs */}
+  <Inject services={[Aggregate]} />
 </GridComponent>
 ```

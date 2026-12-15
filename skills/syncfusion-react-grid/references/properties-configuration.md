@@ -10,7 +10,7 @@
 
 ## All Properties Reference
 
-Complete reference of all 112+ Grid properties organized by functional category.
+Reference of the 100+ public Grid properties (plus the nested settings-class fields below) organized by functional category. Verified against the `ej2-grids` typings; internal/`@hidden` members are omitted.
 
 ### Data & Query Properties
 
@@ -28,7 +28,9 @@ Complete reference of all 112+ Grid properties organized by functional category.
 | Property | Type | Default | Purpose |
 |----------|------|---------|---------|
 | `allowPaging` | `boolean` | `false` | Enable/disable paging |
-| `pageSettings` | `PageSettingsModel` | `{currentPage:1, pageSize:12}` | Pagination configuration |
+| `pageSettings` | `PageSettingsModel` | `{currentPage:1, pageSize:12, pageCount:8, enableQueryString:false, pageSizes:false, template:null}` | Pagination configuration (`totalRecordsCount` also settable) |
+| `enableCache` | `boolean` | `false` | Cache resolved `dataStateChange` pages for custom-binding data (`{ result, count }`) |
+| `cacheLimit` | `number` | `5` | Max cached pages/blocks when `enableCache` is on |
 
 ### Sorting Properties
 
@@ -36,30 +38,50 @@ Complete reference of all 112+ Grid properties organized by functional category.
 |----------|------|---------|---------|
 | `allowSorting` | `boolean` | `false` | Enable column sorting |
 | `allowMultiSorting` | `boolean` | `false` | Allow sorting multiple columns |
-| `sortSettings` | `SortSettingsModel` | `{columns:[]}` | Pre-defined sort configuration |
+| `sortSettings` | `SortSettingsModel` | `{columns:[]}` | Pre-defined sort configuration; `columns` items are `{field, direction}`; `allowUnsort` (default `true`) lets a third click clear sorting |
 
 ### Filtering Properties
 
 | Property | Type | Default | Purpose |
 |----------|------|---------|---------|
 | `allowFiltering` | `boolean` | `false` | Enable filter bar |
-| `filterSettings` | `FilterSettingsModel` | `{type:'FilterBar', mode:'Immediate'}` | Filter configuration |
-| `searchSettings` | `SearchSettingsModel` | `{ignoreCase:true, fields:[]}` | Search behavior |
+| `filterSettings` | `FilterSettingsModel` | `{columns:[], type:'FilterBar', mode:'Immediate', showFilterBarStatus:true, immediateModeDelay:1500, operators:{}}` | Filter configuration. `type`: `FilterBar`\|`Excel`\|`Menu`\|`CheckBox`. `mode` (FilterBar): `OnEnter`\|`Immediate`; also `ignoreAccent`, `enableInfiniteScrolling`, `itemsCount` (100), `loadingIndicator` (`Shimmer`), `enableCaseSensitivity`, `showFilterBarOperator` |
+| `searchSettings` | `SearchSettingsModel` | `{ignoreCase:true, fields:[], operator:'contains', key:''}` | Search behavior; also `ignoreAccent` (`false`) |
+
+### Tooling, Formula & Highlight Properties
+
+| Property | Type | Default | Purpose |
+|----------|------|---------|---------|
+| `enableToolPanel` | `boolean` | `false` | Show the tool panel side bar (needs `SideBar`) |
+| `toolPanelSettings` | `ToolpanelSettingsModel` | `{position:'Right', type:'Push', width:'280px'}` | `toolPanels` (default `['Columns','Filters','Edit']`), `position` (`Left`/`Right`), `type` (`Push`/`Over`), `width`, `hiddenByDefault` (`false`), `defaultToolPanel` |
+| `enableStatusBar` | `boolean` | `false` | Show the status bar |
+| `statusBarSettings` | `StatusBarSettingsModel` | `{items:[]}` | `items` with `type`, `position` (`Right`), `key`, `statusPanelParams` |
+| `findSettings` | `FindSettingsModel` | `{key:'', fields:[], caseSensitive:false, currentPageOnly:false}` | Find options (needs `Find`) |
+| `enableHighlightOnDataChange` | `boolean` | `false` | Flash cells whose value changes (grid or column; needs `Highlight`) |
+| `highlightSettings` | `HighlightSettingsModel` | `{flashDuration:500, fadeDuration:1000, color:''}` | Flash `color`, `flashDuration`, `fadeDuration` |
+| `formulaSettings` | `FormulaSettingsModel` | `{allowBuiltInFunctions:true, customFunctions:{}, calculationMode:'Automatic'}` | `calculationMode`: `Automatic`\|`Manual` (needs `Formula`) |
+| `column.allowFormula` | `boolean` | `false` | Evaluate formula text in this column |
+| `allowAdvancedFiltering` | `boolean` | `false` | Query Builder filter dialog (needs `AdvancedFilter`) |
+| `advancedFilterSettings` | `AdvancedFilterSettingsModel` | `{}` | `queryBuilderSettings` (`{}`), `includeHiddenColumns` (`false`) |
+| `enableDomVirtualization` | `boolean` | `false` | Fixed DOM pool recycled by viewport (needs `DomVirtualization`); see [dom-virtualization.md](dom-virtualization.md) |
+| `domVirtualizationSettings` | `DomVirtualizationSettingsModel` | `{virtualDomType:'Row', rowBuffer:5, scrollThrottle:0, maxPoolSize:500, autoRowHeight:false}` | DOM virtualization tuning |
+| `detailTemplateHeight` | `number \| string` | `500` | Expanded detail row height for DOM virtualization |
 
 ### Selection Properties
 
 | Property | Type | Default | Purpose |
 |----------|------|---------|---------|
 | `allowSelection` | `boolean` | `true` | Enable row/cell selection |
-| `selectionSettings` | `SelectionSettingsModel` | `{mode:'Row', type:'Single'}` | Selection mode & type |
+| `selectionSettings` | `SelectionSettingsModel` | `{mode:'Row', cellSelectionMode:'Flow', type:'Single'}` | `mode`: `Row`\|`Cell`\|`Both`; `type`: `Single`\|`Multiple`; `cellSelectionMode`: `Flow`\|`Box`\|`BoxWithBorder`; `checkboxOnly` (`false`), `persistSelection` (`false`), `checkboxMode` (`Default`\|`ResetOnRowClick`), `enableSimpleMultiRowSelection` (`false`), `enableToggle` (`true`), `allowColumnSelection` (`false`) |
 | `selectedRowIndex` | `number` | `-1` | Initial selected row index |
 | `isRowSelectable` | `RowSelectable \| string` | `null` | Determine selectable rows |
+| `isRowNonDeselectable` | `RowSelectable \| string` | `null` | Rows that cannot be deselected |
 
 ### Editing Properties
 
 | Property | Type | Default | Purpose |
 |----------|------|---------|---------|
-| `editSettings` | `EditSettingsModel` | `{allowEditing:false, mode:'Normal'}` | Edit behavior & mode |
+| `editSettings` | `EditSettingsModel` | `{allowAdding:false, allowEditing:false, allowDeleting:false, mode:'Normal', allowEditOnDblClick:true, showConfirmDialog:true, showDeleteConfirmDialog:false, newRowPosition:'Top', ...}` | `mode`: `Normal`\|`Dialog`\|`Batch` (typings also list `Cell`); `newRowPosition`: `Top`\|`Bottom`; `template`, `headerTemplate`, `footerTemplate`, `dialog` (`{params: DialogModel}`), `showAddNewRow` (`false`), `enableUndoRedo` (`false`), `undoRedoLimit` (`20`) |
 | `detailTemplate` | `string \| Function` | `null` | Detail row template |
 | `emptyRecordTemplate` | `string \| Function` | `null` | Empty grid message template |
 | `rowTemplate` | `string \| Function` | `null` | Custom row template |
@@ -71,11 +93,23 @@ Complete reference of all 112+ Grid properties organized by functional category.
 | `height` | `string \| number` | `'auto'` | Scrollable content height |
 | `width` | `string \| number` | `'auto'` | Grid width |
 | `rowHeight` | `number` | `null` | Uniform row height |
+| `headerRowHeight` | `number` | `null` | Header row height |
+| `footerRowHeight` | `number` | `null` | Footer (aggregate) row height |
+| `setRowHeight` | `SetRowHeight \| Function` | `null` | Per-row height callback |
 | `gridLines` | `GridLine` | `'Default'` | Grid line display mode |
 | `clipMode` | `ClipMode` | `'Ellipsis'` | Cell overflow behavior |
 | `enableAltRow` | `boolean` | `true` | Alternate row styling |
 | `enableHover` | `boolean` | `true` | Row hover highlight |
 | `enableStickyHeader` | `boolean` | `false` | Sticky column headers |
+| `emptyRecordMode` | `'Normal' \| 'Sticky'` | `'Normal'` | `Sticky` renders the empty-record content as a fixed overlay that stays put while scrolling |
+| `enableHtmlSanitizer` | `boolean` | `false` | Sanitize untrusted HTML/scripts before rendering |
+| `allowTextSelection` | `boolean` | `true` | Native browser text selection in data cells without triggering row/cell selection |
+| `editSettings.allowNextRowEdit` | `boolean` | `false` | Move editing to the next row |
+| `editSettings.enableUndoRedo` | `boolean` | `false` | Keyboard/toolbar undo and redo of edits; required for `undoEdit()` / `redoEdit()` |
+| `editSettings.undoRedoLimit` | `number` | `20` | Maximum undo and redo actions stored |
+| `editSettings.enableBatchUndoRedo` | `boolean` | `false` | With `enableUndoRedo`, also makes committed batch saves undoable; remote undo is best-effort, not atomic |
+| `infiniteScrollSettings.enableCountLessMode` | `boolean` | `false` | Infinite scrolling without a total record count from the server |
+| `enableWebMcp` / `webMcpSettings` | `boolean` / `GridWebMcpSettingsModel` | `false` / `{}` | WebMCP integration; settings: `name`, `tools`, `exposedTo` |
 | `allowTextWrap` | `boolean` | `false` | Text wrapping in cells |
 | `cssClass` | `string` | `''` | Custom CSS class |
 
@@ -84,7 +118,7 @@ Complete reference of all 112+ Grid properties organized by functional category.
 | Property | Type | Default | Purpose |
 |----------|------|---------|---------|
 | `allowGrouping` | `boolean` | `false` | Enable grouping |
-| `groupSettings` | `GroupSettingsModel` | `{columns:[]}` | Pre-defined grouping |
+| `groupSettings` | `GroupSettingsModel` | `{showDropArea:true, showToggleButton:false, showGroupedColumn:false, showUngroupButton:true, columns:[]}` | Pre-defined grouping; also `captionTemplate`, `disablePageWiseAggregates` (`false`), `enableLazyLoading` (`false`) |
 
 ### Virtualization & Performance
 
@@ -93,11 +127,11 @@ Complete reference of all 112+ Grid properties organized by functional category.
 | `enableVirtualization` | `boolean` | `false` | Virtual scroll (rows) |
 | `enableColumnVirtualization` | `boolean` | `false` | Virtual scroll (columns) |
 | `enableInfiniteScrolling` | `boolean` | `false` | Infinite scroll loading |
-| `infiniteScrollSettings` | `InfiniteScrollSettingsModel` | `{enableCache:false, maxBlocks:5}` | Infinite scroll config |
+| `infiniteScrollSettings` | `InfiniteScrollSettingsModel` | `{enableCache:false, maxBlocks:5, initialBlocks:5}` | Infinite scroll config |
 | `enableVirtualMaskRow` | `boolean` | `true` | Shimmer effect for virtual rows |
 | `enablePersistence` | `boolean` | `false` | Persist state on page reload |
 | `enableImmutableMode` | `boolean` | `false` | Reuse rows for better performance |
-| `requireTemplateRef` | `boolean` | `true` | Keep template references |
+| `requireTemplateRef` | `boolean` | `true` | Keep template references (set in `load`; when `false`, template elements are not accessible in `queryCellInfo`/`rowDataBound`) |
 
 ### Column Operations
 
@@ -107,7 +141,7 @@ Complete reference of all 112+ Grid properties organized by functional category.
 | `allowResizing` | `boolean` | `false` | Allow column resize |
 | `frozenColumns` | `number` | `0` | Number of frozen columns |
 | `frozenRows` | `number` | `0` | Number of frozen rows |
-| `resizeSettings` | `ResizeSettingsModel` | `{mode:'Normal'}` | Column resize mode |
+| `resizeSettings` | `ResizeSettingsModel` | `{mode:'Normal'}` | `mode`: `Normal`\|`Auto`; `resizeStep` (`2`) |
 | `rowRenderingMode` | `RowRenderingDirection` | `'Horizontal'` | Row rendering direction |
 | `autoFit` | `boolean` | `false` | Auto-fit columns |
 
@@ -116,8 +150,8 @@ Complete reference of all 112+ Grid properties organized by functional category.
 | Property | Type | Default | Purpose |
 |----------|------|---------|---------|
 | `allowRowDragAndDrop` | `boolean` | `false` | Enable row drag-drop |
-| `rowDragAndDropModule` | `RowDD` | Module ref | Row drag-drop module |
-| `rowDropSettings` | `RowDropSettingsModel` | `{targetID:''}` | Drop target config |
+| `rowDragAndDropModule` | `RowDD` | Module ref | Row drag-drop module (injected instance) |
+| `rowDropSettings` | `RowDropSettingsModel` | `{targetID:''}` | Drop target config (`targetID`) |
 | `isRowPinned` | `PinRow \| Function` | `null` | Determine pinned rows |
 
 ### UI Features
@@ -126,7 +160,7 @@ Complete reference of all 112+ Grid properties organized by functional category.
 |----------|------|---------|---------|
 | `showColumnChooser` | `boolean` | `false` | Show column visibility UI |
 | `showColumnMenu` | `boolean` | `false` | Show column context menu |
-| `columnChooserSettings` | `ColumnChooserSettingsModel` | `{columnChooserOperator:'startsWith'}` | Column chooser config |
+| `columnChooserSettings` | `ColumnChooserSettingsModel` | `{operator:'startsWith'}` | Column chooser config: `operator`, `ignoreAccent` (`false`), `headerTemplate`, `template`, `footerTemplate`, `enableSearching` (`true`), `renderCustomColumnChooser`, `mode` (`Default`\|`Immediate`), `immediateModeDelay` (`0`), `allowReordering` (`false`) |
 | `columnMenuItems` | `ColumnMenuItem[] \| ColumnMenuItemModel[]` | `null` | Column menu items |
 | `contextMenuItems` | `ContextMenuItem[] \| ContextMenuItemModel[]` | `null` | Context menu items |
 | `toolbar` | `string[] \| string \| object[]` | `null` | Toolbar items |
@@ -148,7 +182,6 @@ Complete reference of all 112+ Grid properties organized by functional category.
 | Property | Type | Default | Purpose |
 |----------|------|---------|---------|
 | `enableRtl` | `boolean` | `false` | Right-to-left rendering |
-| `enableKeyboard` | `boolean` | `true` | Keyboard interaction |
 | `allowKeyboard` | `boolean` | `true` | Allow keyboard navigation |
 | `enableAdaptiveUI` | `boolean` | `false` | Adaptive UI dialogs |
 | `enableAutoFill` | `boolean` | `false` | Auto-fill on cell selection |
@@ -303,7 +336,6 @@ Grid features require specific module injection via `<Inject services={[...]} />
 | Toolbar | `Toolbar` | `@syncfusion/ej2-react-grids` |
 | Excel Export | `ExcelExport` | `@syncfusion/ej2-react-grids` |
 | PDF Export | `PdfExport` | `@syncfusion/ej2-react-grids` |
-| CSV Export | `CsvExport` | `@syncfusion/ej2-react-grids` |
 | Print | `Print` | `@syncfusion/ej2-react-grids` |
 | Column Menu | `ColumnMenu` | `@syncfusion/ej2-react-grids` |
 | Context Menu | `ContextMenu` | `@syncfusion/ej2-react-grids` |
@@ -314,8 +346,13 @@ Grid features require specific module injection via `<Inject services={[...]} />
 | Freeze | `Freeze` | `@syncfusion/ej2-react-grids` |
 | Search | `Search` | `@syncfusion/ej2-react-grids` |
 | Summary (Aggregate) | `Aggregate` | `@syncfusion/ej2-react-grids` |
-| AutoComplete | `AutoComplete` | `@syncfusion/ej2-react-grids` |
 | Clipboard | `Clipboard` | `@syncfusion/ej2-react-grids` |
+| DOM Virtualization | `DomVirtualization` | `@syncfusion/ej2-react-grids` |
+| Tool Panel / Status Bar | `SideBar` / `StatusBar` | `@syncfusion/ej2-react-grids` |
+| Formula / Find / Highlight / Advanced Filter | `Formula` / `Find` / `Highlight` / `AdvancedFilter` | `@syncfusion/ej2-react-grids` |
+| Detail Row / Command Column / Foreign Key / Lazy Group | `DetailRow` / `CommandColumn` / `ForeignKey` / `LazyLoadGroup` | `@syncfusion/ej2-react-grids` |
+
+CSV export uses the `ExcelExport` module (`csvExport()`).
 
 ---
 
@@ -324,7 +361,7 @@ Grid features require specific module injection via `<Inject services={[...]} />
 - **Core properties** (dataSource, columns, query) require no module injection
 - **Performance**: Use `enableVirtualization` for datasets >1000 rows, `enableInfiniteScrolling` for continuous loading
 - **State Persistence**: Set `enablePersistence: true` + `ej2StatePersistenceVersion` to maintain state across page reloads
-- **Accessibility**: Enable `enableRtl` for RTL languages, `enableKeyboard` for keyboard navigation
-- **Formatting**: `clipMode: 'Ellipsis'` for overflow text, `enableTextWrap: true` for multi-line cells
+- **Accessibility**: Enable `enableRtl` for RTL languages, `allowKeyboard` for keyboard navigation
+- **Formatting**: `clipMode: 'Ellipsis'` for overflow text, `allowTextWrap: true` for multi-line cells
 - **Selection**: `selectionSettings.type: 'Multiple'` allows multi-select, `mode: 'Cell'` for cell selection
-- **Editing**: Inject `Edit` module and set `editSettings.mode` to "Dialog", "Batch", "InlineEdit", or "InlineAdd"
+- **Editing**: Inject `Edit` module and set `editSettings.mode` to `'Normal'` (inline), `'Dialog'` or `'Batch'`

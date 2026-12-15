@@ -113,16 +113,15 @@ const exportSelectedRows = () => {
 };
 ```
 
-### Export Filtered Data
+### Export Current Page Only
+
+By default all pages (with the active filter/sort) are exported. Use `exportType` for the visible page:
 
 ```tsx
-const exportFilteredData = () => {
-  const excelExportProperties = {
-    dataSource: gridRef.current.getCurrentViewRecords()
-  };
-  gridRef.current.excelExport(excelExportProperties);
-};
+gridRef.current.excelExport({ exportType: 'CurrentPage' });  // 'AllPages' (default)
 ```
+
+Other `ExcelExportProperties`: `header`, `footer`, `theme` (`header`/`record`/`caption` styles), `query`, `multipleExport` (`type: 'AppendToSheet' | 'NewSheet'`, `blankRows`), `hierarchyExportMode` (`'Expanded' | 'All' | 'None'`), `separator` (CSV), `enableFilter`. `excelExport(props, isMultipleExport, workbook, isBlob)` returns a Promise.
 
 ### Customize Export Columns
 
@@ -143,7 +142,7 @@ const exportToExcel = () => {
 
 ### Include Column Templates
 
-```
+```tsx
 import { ColumnDirective, ColumnsDirective, GridComponent, Inject,
     ExcelExport, Toolbar } from '@syncfusion/ej2-react-grids';
 import * as React from 'react';
@@ -209,10 +208,11 @@ export default App;
 
 ### Custom Export Format
 
+`beforeExcelExport` args include `requestType`, `gridObject`, `cancel`, `isMultipleExport`, `workbook` (only set for multiple export), `isCsv` and `isBlob`. Set `args.cancel = true` to stop the export. `excelExportComplete` receives `{ promise }` (resolving `{ blobData }`) when exported with `isBlob`.
+
 ```tsx
 const onBeforeExcelExport = (args) => {
-  // Customize workbook before export
-  args.workbook.worksheets[0].name = 'Orders';
+  if (!gridRef.current.getCurrentViewRecords().length) args.cancel = true;
 };
 
 <GridComponent
@@ -229,31 +229,22 @@ const onBeforeExcelExport = (args) => {
 
 ### Enable Server-Side Excel Export
 
-```tsx
-const onActionBegin = (args) => {
-  if (args.requestType === 'excel') {
-    // Send export request to server
-    fetch('/api/grid/export-excel', {
-      method: 'POST',
-      body: JSON.stringify(args.gridObj.getCurrentViewRecords())
-    })
-    .then(response => response.blob())
-    .then(blob => {
-      // Trigger download
-      const url = window.URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = 'orders.xlsx';
-      a.click();
-    });
-  }
-};
+`serverExcelExport(url, headers?)` and `serverCsvExport(url, headers?)` post the grid model to your server endpoint, which builds the file (there is no `actionBegin` request type for this). The server must use the matching Syncfusion server library.
 
-<GridComponent
-  dataSource={data}
-  actionBegin={onActionBegin}
->
-  {/* columns */}
-</GridComponent>
+```tsx
+const serverExport = () => {
+  gridRef.current?.serverExcelExport('https://your-host/api/Grid/ExcelExport');
+};
 ```
+
+## Additional Export Scenarios (official docs)
+
+- CSV: call `csvExport()` instead of `excelExport()`. CSV is plain text: no spanning, formulas, fonts/colors or rotation.
+- Toolbar item id is `{gridId}_excelexport` (also `_csvexport`); `id` on the grid is required to match it in `toolbarClick`.
+- Include hidden columns: `excelExport({ includeHiddenColumn: true })`.
+- Row/column spans: set `args.rowSpan`/`args.colSpan` in `queryCellInfo` (grid) and `args.cell.rowSpan` / `args.colSpan` in `excelQueryCellInfo` (export). Set `gridLines='Both'`.
+- Merge duplicate cells: set `enableRowSpan={true}`, merge via `excelQueryCellInfo` (`args.cell.rowSpan`), and reset counters in `excelExportComplete`.
+- Cell formulas: use a column `valueAccessor` plus `excelQueryCellInfo` setting `args.cell.formula = '=E2+B2'` (Excel only).
+- Extra server params: set `grid.query = new Query().addParams('recordcount', '15')` before `excelExport()` and reset `grid.query = new Query()` in `excelExportComplete`.
+- Limits: exporting multiple grids is not supported with server-side export; hierarchy export supports at most 7 nested outline levels (beyond that, exported without outline).
 

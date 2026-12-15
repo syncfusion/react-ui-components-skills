@@ -37,10 +37,15 @@ Syncfusion React Grid is built with accessibility as a core principle, supportin
 | **Space** | Select row/check checkbox |
 | **Enter** | Edit cell / Confirm action |
 | **Escape** | Cancel edit / Close dialog |
-| **Ctrl + A** | Select all |
-| **Ctrl + C** | Copy (with clipboard enabled) |
-| **Ctrl + X** | Cut (with clipboard enabled) |
-| **Ctrl + V** | Paste (with clipboard enabled) |
+| **Ctrl + A** | Select all rows (Multiple selection) |
+| **Ctrl + C** | Copy selected rows/cells |
+| **Ctrl + Shift + H** | Copy selected rows with headers |
+| **Ctrl + V** | Paste copied cell data into cells (cell selection; the browser `paste` event) |
+| **Alt + Down / Alt + Up** | Open / close the filter or column menu on a header cell |
+| **Ctrl + Space** | Group/ungroup the focused column (when `allowGrouping`) |
+| **Ctrl + Z / Ctrl + Y** | Undo / redo (when `enableUndoRedo` is set in `editSettings`) |
+
+See the Keyboard Navigation topic in the official docs for the full per-feature key list.
 
 ### Enable Keyboard Navigation
 
@@ -68,9 +73,9 @@ const gridRef = useRef(null);
 const handleKeyDown = (event) => {
   if (event.key === 'F2') {
     // Custom action on F2
-    const selectedRows = gridRef.current.getSelectedRows();
-    if (selectedRows.length > 0) {
-      gridRef.current.startEdit(selectedRows[0]);
+    // startEdit() takes no arguments; it edits the currently selected row
+    if (gridRef.current.getSelectedRows().length > 0) {
+      gridRef.current.startEdit();
     }
   }
 };
@@ -83,6 +88,33 @@ return (
   </div>
 );
 ```
+
+### Prevent Default Keys / Custom Shortcuts (`keyPressed`)
+
+Prefer the grid's `keyPressed` event over a wrapper `onKeyDown`: it fires on every key press inside the grid, and `args.cancel = true` suppresses the built-in action. Call `preventDefault()` too for browser defaults (e.g. Ctrl+S, Ctrl+A).
+
+```tsx
+// import { KeyboardEventArgs } from '@syncfusion/ej2-react-grids';
+const keyPressed = (e: KeyboardEventArgs) => {
+  if (e.keyCode === 13) e.cancel = true;          // disable default Enter action
+  if (e.ctrlKey && e.key.toLowerCase() === 's') { // custom Ctrl+S = save
+    e.preventDefault();
+    gridRef.current.endEdit();
+  }
+  if (e.key.toLowerCase() === 'n') {              // N = add record
+    e.preventDefault();
+    gridRef.current.addRecord();
+  }
+};
+
+<GridComponent ref={gridRef} dataSource={data} keyPressed={keyPressed} />
+```
+
+Default actions you may need to cancel for custom shortcuts: Ctrl+Space, Insert, F2, Delete, Enter. Note the Space key arrives as `e.key === ' '`.
+
+### Accessibility checker warnings
+
+The grid renders header and content as two tables (better for screen readers). Automated tools may still report `aria-required-children`, invalid explicit roles on `tr`/`th`/`td` inside `role=grid`, "content not within a landmark", "grid has no accessible name", duplicate `role=search` labels, or color-contrast (toolbar search, custom styles). These do not necessarily affect real assistive-technology use. Other roles used: `rowgroup`, `navigation` (pager), `search` (toolbar), plus `aria-describedby` on focused header cells and `aria-busy` during updates.
 
 ---
 
@@ -106,13 +138,12 @@ Information must be presentable to users:
   )}
 />
 
-// ✅ Use semantic HTML
-<GridComponent
-  dataSource={data}
-  ariaLabel='Employee data grid'
->
-  {/* columns */}
-</GridComponent>
+// ✅ Give the grid an accessible name (the grid has no ariaLabel property; label a wrapper)
+<div role='region' aria-label='Employee data grid'>
+  <GridComponent dataSource={data}>
+    {/* columns */}
+  </GridComponent>
+</div>
 
 // ✅ Sufficient contrast ratios (4.5:1 for normal text)
 <div style={{ color: '#000000', backgroundColor: '#FFFFFF' }}>
@@ -173,14 +204,12 @@ const handleActionBegin = (args) => {
 
 // ✅ Clear instructions
 <div>
-  <label htmlFor='grid-filter'>Filter by customer:</label>
-  <GridComponent
-    id='grid-filter'
-    dataSource={data}
-    allowFiltering={true}
-  >
-    {/* columns */}
-  </GridComponent>
+  <p id='grid-help'>Use the filter bar below the headers to filter by customer.</p>
+  <div role='region' aria-describedby='grid-help'>
+    <GridComponent dataSource={data} allowFiltering={true}>
+      {/* columns */}
+    </GridComponent>
+  </div>
 </div>
 ```
 
@@ -197,7 +226,7 @@ Syncfusion Grid automatically adds ARIA attributes:
 // role='grid'
 // role='row' for each row
 // role='gridcell' for each cell
-// role='button' for headers (clickable)
+// role='columnheader' for header cells
 // aria-selected='true/false'
 // aria-sort='ascending/descending/none'
 // aria-expanded='true/false' (for detail rows)
@@ -215,19 +244,22 @@ Syncfusion Grid automatically adds ARIA attributes:
 
 ### Custom ARIA Labels
 
+The grid has no `ariaLabel` property; label a wrapper element. Cell-level attributes can be added with the column `customAttributes`, and a `rowTemplate` can carry its own ARIA attributes:
+
 ```tsx
-<GridComponent
-  dataSource={data}
-  ariaLabel='Employee database'
-  rowTemplate={(props) => (
-    <tr aria-label={`Employee ${props.FirstName} ${props.LastName}`}>
-      <td>{props.FirstName}</td>
-      <td>{props.LastName}</td>
-    </tr>
-  )}
->
-  {/* columns */}
-</GridComponent>
+<div role='region' aria-label='Employee database'>
+  <GridComponent
+    dataSource={data}
+    rowTemplate={(props) => (
+      <tr aria-label={`Employee ${props.FirstName} ${props.LastName}`}>
+        <td>{props.FirstName}</td>
+        <td>{props.LastName}</td>
+      </tr>
+    )}
+  >
+    {/* columns */}
+  </GridComponent>
+</div>
 ```
 
 ### ARIA Live Regions
@@ -339,7 +371,7 @@ const announceToScreenReader = (message) => {
 <ColumnDirective
   field='Freight'
   headerText='Freight Cost'
-  template={() => (
+  headerTemplate={() => (
     <div>
       <span>Freight Cost (USD)</span>
       <span className='sr-only'>Shipping cost in US dollars</span>
@@ -546,7 +578,7 @@ Notes:
 
 2. **Use semantic HTML**
    ```tsx
-   <ColumnDirective ariaLabel='...' />
+   <div role='region' aria-label='...'><GridComponent .../></div>
    ```
 
 3. **Maintain color contrast**

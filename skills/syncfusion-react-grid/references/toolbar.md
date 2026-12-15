@@ -13,26 +13,21 @@ The toolbar provides quick access to common grid operations like CRUD, export, a
 
 ## Mandatory Rules
  
-### Rule 1: GridComponent ID is REQUIRED for Toolbar Click Events (Export/Import)
- 
-When using toolbar click events to handle export (Excel, PDF) or custom actions, you **MUST** provide an `id` attribute on the `<GridComponent>` element.
- 
-❌ **WRONG** - No ID, toolbar event cannot find the grid:
+### Rule 1: Export items need a `toolbarClick` handler and a grid `id`
+
+The `ExcelExport`, `PdfExport`, `CsvExport` and `WordExport` toolbar items only raise `toolbarClick`; the grid does not export by itself. Built-in item ids are `<gridId>_<item>` in lower case (for example `grid_excelexport`), so give the `GridComponent` an `id` and match on it.
+
 ```tsx
-<GridComponent dataSource={data} toolbar={['ExcelExport', 'PdfExport']}>
-  {/* columns */}
-  <Inject services={[Toolbar, ExcelExport, PdfExport]} />
-</GridComponent>
-```
- 
-✅ **CORRECT** - ID attribute provided:
-```tsx
-<GridComponent
-  id='grid'
-  dataSource={data}
-  toolbar={['ExcelExport', 'PdfExport']}
-  toolbarClick={onToolbarClick}
->
+const gridRef = useRef<GridComponent>(null);
+const onToolbarClick = (args: ClickEventArgs) => {
+  if (args.item.id === 'grid_excelexport') gridRef.current?.excelExport();
+  if (args.item.id === 'grid_pdfexport') gridRef.current?.pdfExport();
+  if (args.item.id === 'grid_csvexport') gridRef.current?.csvExport();
+};
+
+<GridComponent id='grid' ref={gridRef} dataSource={data}
+  allowExcelExport={true} allowPdfExport={true}
+  toolbar={['ExcelExport', 'PdfExport', 'CsvExport']} toolbarClick={onToolbarClick}>
   {/* columns */}
   <Inject services={[Toolbar, ExcelExport, PdfExport]} />
 </GridComponent>
@@ -66,7 +61,12 @@ const toolbarItems = [
   'Delete',        // Delete selected record
   'Update',        // Save changes
   'Cancel',        // Cancel editing
-  'Search',        // Search box
+  'Search',        // Search box (needs Search module)
+  'Find',          // Find box with Previous/Next (needs Find module)
+  'ColumnChooser', // Column chooser (needs ColumnChooser module)
+  'AdvancedFilter',// Query builder filter (needs AdvancedFilter module)
+  'Undo', 'Redo',  // Undo/redo the last action
+  'WordExport',    // Raises toolbarClick only
   'ExcelExport',   // Export to Excel
   'PdfExport',     // Export to PDF
   'CsvExport',     // Export to CSV
@@ -75,7 +75,7 @@ const toolbarItems = [
 
 <GridComponent toolbar={toolbarItems}>
   {/* columns */}
-  <Inject services={[Toolbar, Edit, ExcelExport, PdfExport]] />
+  <Inject services={[Toolbar, Edit, ExcelExport, PdfExport]} />
 </GridComponent>
 ```
 
@@ -88,7 +88,7 @@ const toolbarItems = [
   editSettings={{ mode: 'Dialog', allowEditing: true, allowAdding: true, allowDeleting: true }}
 >
   {/* columns */}
-  <Inject services={[Toolbar, Edit] }/>
+  <Inject services={[Toolbar, Edit]} />
 </GridComponent>
 ```
 
@@ -191,9 +191,7 @@ const toolbarClick = (args) => {
   if (args.item.text === 'Delete') {
     console.log('Delete button clicked');
   }
-  if (args.item.id === 'grid-search') {
-    console.log('Search:', args.value);
-  }
+  // Built-in ids are '<gridId>_<item>' (e.g. 'grid_add'); custom items use the id you set.
 };
 
 <GridComponent
@@ -210,16 +208,19 @@ const toolbarClick = (args) => {
 ```tsx
 const onActionComplete = (args) => {
   if (args.requestType === 'save') {
-    // Disable delete after save
-    gridRef.current.toolbarModule.enableItems(['Delete'], false);
+    // enableItems takes toolbar item ids ('<gridId>_<item>'), not item names
+    gridRef.current.toolbarModule.enableItems([gridRef.current.element.id + '_delete'], false);
   }
 };
 
 <GridComponent
+  ref={gridRef}
   dataSource={data}
+  toolbar={['Delete']}
   actionComplete={onActionComplete}
 >
   {/* columns */}
+  <Inject services={[Toolbar, Edit]} />
 </GridComponent>
 ```
 
@@ -331,9 +332,9 @@ function GridWithCustomToolbar() {
     if (args.item.id === 'custom-add') {
       gridRef.current.addRecord();
     } else if (args.item.id === 'custom-delete') {
-      const selectedRecords = gridRef.current.getSelectedRecords();
-      if (selectedRecords.length > 0) {
-        gridRef.current.deleteRecord(selectedRecords);
+      // deleteRecord() without arguments deletes the selected row(s)
+      if (gridRef.current.getSelectedRecords().length > 0) {
+        gridRef.current.deleteRecord();
       }
     } else if (args.item.id === 'custom-refresh') {
       gridRef.current.refresh();
@@ -472,7 +473,7 @@ function GridWithSearchToolbar() {
         <button 
           onClick={() => {
             setSearchTerm('');
-            gridRef.current.clearFiltering();
+            gridRef.current.search('');
           }}
           style={{
             padding: '6px 12px',
@@ -494,14 +495,13 @@ function GridWithSearchToolbar() {
       ref={gridRef}
       dataSource={data}
       toolbarTemplate={customToolbar}
-      allowSearching={true}
     >
       <ColumnsDirective>
         <ColumnDirective field='OrderID' headerText='Order ID' width='100' />
         <ColumnDirective field='CustomerID' headerText='Customer' width='120' />
         <ColumnDirective field='ShipCountry' headerText='Ship Country' width='150' />
       </ColumnsDirective>
-      <Inject services={[Toolbar, Search]} />
+      <Inject services={[Search]} />
     </GridComponent>
   );
 }

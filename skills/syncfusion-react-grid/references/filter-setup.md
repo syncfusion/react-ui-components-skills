@@ -56,14 +56,16 @@ import { GridComponent, ColumnsDirective, ColumnDirective, Inject, Filter, Page 
 
 ## Filter Types Overview
 
-Grid supports three filter UI types. Set via `filterSettings.type` property.
+Grid supports four filter UI types (`FilterType`: `'FilterBar' | 'Excel' | 'Menu' | 'CheckBox'`). Set via `filterSettings.type` property.
 
 | Type | Description | Use Case |
 |------|-------------|----------|
 | **FilterBar** (default) | Input fields below column headers | Real-time filtering as you type |
 | **Menu** | Dropdown menu with operators in header | Precise operator selection |
-| **Excel** | Checkbox list dialog | Multiple value selection |
-| **CheckBox** | Checkbox list (Excel variant) | Categorical/distinct value filtering |
+| **Excel** | Excel-like dialog with checkbox list, search and custom-filter submenus | Multiple value selection |
+| **CheckBox** | Checkbox list dialog (no custom-filter submenu) | Categorical/distinct value filtering |
+
+Other `filterSettings` options: `columns` (initial predicates), `mode` (`'OnEnter'` default for FilterBar | `'Immediate'`; `'Immediate'` waits `immediateModeDelay`, default 1500 ms), `showFilterBarStatus` (default `true`), `showFilterBarOperator` (default `false`), `ignoreAccent` (default `false`), `enableCaseSensitivity` (default `false`), `operators`, `enableInfiniteScrolling`, `itemsCount`, `loadingIndicator`. Advanced filtering is separate: `allowAdvancedFiltering` + `advancedFilterSettings` (`includeHiddenColumns`, `queryBuilderSettings`); see filter-types.md. Events: `actionBegin`/`actionComplete` with `requestType: 'filtering'`.
 
 ### FilterBar Type (Default)
 
@@ -100,7 +102,7 @@ Set `allowFiltering={false}` on specific columns to hide filter bar/UI for those
       field='CustomerID' 
       headerText='Customer ID' 
       width='100' 
-      allowFiltering={false}    {/* No filter for this column */}
+      allowFiltering={false}    // No filter for this column
     />
     <ColumnDirective field='Freight' headerText='Freight' width='100' />
   </ColumnsDirective>

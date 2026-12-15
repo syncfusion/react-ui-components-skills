@@ -76,6 +76,8 @@ Configure row height settings:
 
 ## Row Spanning
 
+This section covers column spanning only. The TreeGrid specification does not cover vertical spanning (one cell across several rows), so do not document it as a supported feature.
+
 Span cells across multiple columns:
 
 ```tsx
@@ -148,7 +150,7 @@ export default function App() {
       treeColumnIndex={1}
     >
       <ColumnsDirective>
-        <ColumnDirective field="TaskID" headerText="Task ID" width={80} />
+        <ColumnDirective field="TaskID" headerText="Task ID" width={80} isPrimaryKey={true} />
         <ColumnDirective field="TaskName" headerText="Task Name" width={160} />
       </ColumnsDirective>
       <Inject services={[RowDD]} />
@@ -161,9 +163,28 @@ export default function App() {
 - `allowRowDragAndDrop`: Enable drag and drop
 - `rowDrop`: Event fired when row is dropped
 
+**Drop behaviour**:
+- The pointer position splits the target row into thirds. The `rowDrop` args carry `dropPosition`: `topSegment` (above the target), `middleSegment` (as a child of the target) or `bottomSegment` (below the target's whole subtree).
+- A drop onto a dragged row, or onto one of its own descendants, is invalid.
+- Set `cancel` in the `rowDrop` args to stop the move. The row keeps its parent and level.
+- Drag and drop needs a column with `isPrimaryKey={true}`. Without it, the grid raises `actionFailure`.
+- `reorderRows(fromIndexes, toIndex, position)` moves rows from code. Its `position` values are `'above'`, `'child'` and `'below'`.
+
 ## Indent and Outdent
 
-Move rows within hierarchy:
+Move rows within the hierarchy with the toolbar, or by calling the methods through a ref:
+
+```tsx
+<button onClick={() => treeGridRef.current.indent()}>Indent</button>
+<button onClick={() => treeGridRef.current.outdent()}>Outdent</button>
+```
+
+- `indent()` makes the selected row a child of the row above it. It does nothing on the first row, or when the row above is its parent.
+- `outdent()` moves the selected row below its parent. It does nothing on a root row.
+- Both methods need a column with `isPrimaryKey={true}` and the `RowDD` module. You can pass a record to either method. Without one, the selected row is used.
+- `actionBegin` receives `action` set to `'indenting'` or `'outdenting'`, and you can cancel it. `actionComplete` receives `requestType` set to `'indented'` or `'outdented'`.
+
+Toolbar example:
 
 ```tsx
 const toolbarOptions = ['Indent', 'Outdent'];

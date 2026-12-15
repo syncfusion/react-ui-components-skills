@@ -65,7 +65,7 @@ The `name` value must be unique within the form, and the `id` is used for intern
 
 ## Complete supported widget inventory
 
-The source schema documentation lists these 26 supported field widgets. Select a widget based on the interaction the customer wants, while keeping the schema `type` consistent with the documented widget type:
+The Form Renderer supports the following field widgets. Select a widget based on the interaction the customer wants, while keeping the schema `type` consistent with the documented widget type:
 
 | Widget | Documented type | Choose it for |
 | --- | --- | --- |
@@ -95,8 +95,10 @@ The source schema documentation lists these 26 supported field widgets. Select a
 | `staticHtml` | `string` | Render HTML from `defaultValue`; it does not add a submission value. |
 | `richTextEditor` | `string` | Rich-text entry. |
 | `dataGrid` | `grid` | Editable grid with column definitions under the field's `columns` array. |
+| `matrix` | `matrix` | Question rows answered against shared choice columns. |
+| `dynamicPanel` | `array` | A repeatable group of related fields submitted as a collection. |
 
-This is a closed list. An unlisted `widget` is treated as a plain `textbox`; do not invent or substitute widget names. For remote options on dropdown, multiselect, and checkbox-group fields, see [Remote Data Binding](remote-data-binding-in-components.md). For grid data sources, column definitions, query operations, and conditional data, see [Data Grid Features](data-grid-features.md).
+Use only documented widget names; an unlisted `widget` is treated as a plain `textbox`. A matrix field defines its rows in `matrixRows` and its shared choices in `matrixOptions`. A dynamic panel's field definition uses `type: "array"` and `widget: "dynamicPanel"`; its repeated children are declared in a matching `dynamicPanel` layout node. See [Pages, Matrix, and Dynamic Panel](pages-matrix-dynamic-panel.md) for complete schemas. For remote options on dropdown, multiselect, and checkbox-group fields, see [Remote Data Binding](remote-data-binding-in-components.md). For grid data sources, column definitions, query operations, and conditional data, see [Data Grid Features](data-grid-features.md).
 
 ## Match UI preferences to widgets
 
@@ -110,7 +112,8 @@ When a customer describes how a field should behave, map that preference to the 
 - date, time, or date interval: `date`, `dateTime`, `time`, or `dateRange`
 - color, signature, image editing, or file selection: `colorPicker`, `signature`, `imageEditor`, or `fileUpload`
 - non-input content or actions: `message`, `staticHtml`, `button`, or `splitButton`
-- rich text or editable tabular data: `richTextEditor` or `dataGrid`
+- rich text, editable tabular data, or questions sharing a choice set: `richTextEditor`, `dataGrid`, or `matrix`
+- a repeatable group of related fields: `dynamicPanel`
 
 For each requested field, configure its `widget`, matching `type`, stable unique `name` and `id`, user-facing `label`, and any applicable documented shared properties. Add only widget-specific keys that are present in the source docs or a supplied schema example.
 
@@ -122,8 +125,12 @@ The `layout` array is where you decide how fields are arranged. Common container
 - `table`: rows and columns of fields
 - `tabs`: tabbed sections
 - `card`: boxed content area
+- `page`: a step in a wizard-style form
+- `dynamicPanel`: a repeatable group with child field references
 
 Each container is a layout node. Field definitions stay in `properties`; container children refer to them using `propertyId`. Use these exported layouts as patterns and replace the property IDs, labels, and content with the fields in the form.
+
+For a wizard form, use `settings.formType: "wizard"` and place each `page` node in `layout`; its `children` contain field or layout nodes for that step. A dynamic panel also has a field definition in `properties`, while its layout node uses `type: "dynamicPanel"` and references that property. Its repeated child fields remain defined in root `properties`. See [Pages, Matrix, and Dynamic Panel](pages-matrix-dynamic-panel.md) for examples.
 
 ### Panel
 
@@ -231,7 +238,7 @@ A card groups fields under a label and can include `cardSubtitle`. Its `children
 
 Define `firstName` and `email` in `properties`. As with the other containers, place the card node in the root `layout` array.
 
-Layout containers belong in `layout`, not in `properties`. Their child fields must still be defined in `properties` and referenced by layout nodes.
+Ordinary layout containers belong in `layout`, not in `properties`; their child fields must still be defined in `properties` and referenced by layout nodes. A dynamic panel is represented by both a property definition in `properties` and a `dynamicPanel` container node in `layout`.
 
 ## Validation and logic are also schema-driven
 

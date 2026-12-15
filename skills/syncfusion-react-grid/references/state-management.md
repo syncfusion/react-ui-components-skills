@@ -3,6 +3,8 @@
 ## Table of Contents
 - [Overview](#overview)
 - [Save and Restore State](#save-and-restore-state)
+- [Maintain Custom Query with Persistence](#maintain-custom-query-with-persistence)
+- [Version-Based Persistence](#version-based-persistence)
 - [Restore Initial Grid State](#restore-initial-grid-state)
 - [Prevent Columns from Persisting](#prevent-columns-from-persisting)
 - [Persist Column Template and Header Text](#persist-column-template-and-header-text)
@@ -43,7 +45,7 @@ State management allows persisting grid configuration like column order, width, 
 
 Use `getPersistData()` to get the current grid state as a JSON string, and `setProperties()` to restore it.
 
-> 🔒 **Security Warning:** `localStorage` and `sessionStorage` store data **unencrypted** in the browser. **Never store sensitive data** (passwords, tokens, PII, payment info, user secrets, authentication credentials) in persisted TreeGrid state. State persistence is safe for **UI state only** (expand/collapse state, page number, sort order, column visibility, filter selections). For sensitive configuration or user data, use secure server-side session storage instead.
+> 🔒 **Security Warning:** `localStorage` and `sessionStorage` store data **unencrypted** in the browser. **Never store sensitive data** (passwords, tokens, PII, payment info, user secrets, authentication credentials) in persisted Grid state. State persistence is safe for **UI state only** (page number, sort order, column visibility, filter selections). For sensitive configuration or user data, use secure server-side session storage instead.
 
 ```tsx
 import React from 'react';
@@ -99,7 +101,7 @@ export default App;
 
 ### Get/Set localStorage Directly
 
-> 🔒 **Security Warning:** `localStorage` and `sessionStorage` store data **unencrypted** in the browser. **Never store sensitive data** (passwords, tokens, PII, payment info, user secrets, authentication credentials) in persisted TreeGrid state. State persistence is safe for **UI state only** (expand/collapse state, page number, sort order, column visibility, filter selections). For sensitive configuration or user data, use secure server-side session storage instead.
+> 🔒 **Security Warning:** `localStorage` and `sessionStorage` store data **unencrypted** in the browser. **Never store sensitive data** (passwords, tokens, PII, payment info, user secrets, authentication credentials) in persisted Grid state. State persistence is safe for **UI state only** (page number, sort order, column visibility, filter selections). For sensitive configuration or user data, use secure server-side session storage instead.
 
 ```tsx
 // Get the persisted grid model
@@ -107,7 +109,7 @@ const value = window.localStorage.getItem('gridOrders'); // "grid" + component i
 const model = JSON.parse(value);
 
 // Set the grid model manually
-window.localStorage.setItem('gridOrders', JSON.stringify(value));
+window.localStorage.setItem('gridOrders', JSON.stringify(model));
 ```
 
 > ✅ `enablePersistence={true}` is **mandatory** for `getItem`/`setItem`/manual approach state persistence.
@@ -132,11 +134,30 @@ const actionBegin = () => {
 </GridComponent>
 ```
 
+## Version-Based Persistence
+
+Call `enableVersionBasedPersistence(true)` (from `@syncfusion/ej2-base`) once, then set `ej2StatePersistenceVersion` on the grid to keep a separate persisted state per version.
+
+```tsx
+import { enableVersionBasedPersistence } from '@syncfusion/ej2-base';
+enableVersionBasedPersistence(true);
+
+const restoreVersion = (v: string) => {
+  grid.ej2StatePersistenceVersion = v;
+  const saved = window.localStorage.getItem('gridOrderDetails' + v);
+  if (saved) grid.setProperties(JSON.parse(saved));
+  else window.localStorage.setItem('gridOrderDetails' + v, grid.getPersistData());
+};
+<GridComponent id='Grid' enablePersistence={true} ej2StatePersistenceVersion='v.0' ref={g => grid = g} />
+```
+
+> The localStorage key is component name + id (e.g. `gridOrders`); read/write it with `window.localStorage.getItem/setItem` and `JSON.parse`.
+
 ## Restore Initial Grid State
 
 ### By Clearing localStorage
 
-> 🔒 **Security Warning:** `localStorage` and `sessionStorage` store data **unencrypted** in the browser. **Never store sensitive data** (passwords, tokens, PII, payment info, user secrets, authentication credentials) in persisted TreeGrid state. State persistence is safe for **UI state only** (expand/collapse state, page number, sort order, column visibility, filter selections). For sensitive configuration or user data, use secure server-side session storage instead.
+> 🔒 **Security Warning:** `localStorage` and `sessionStorage` store data **unencrypted** in the browser. **Never store sensitive data** (passwords, tokens, PII, payment info, user secrets, authentication credentials) in persisted Grid state. State persistence is safe for **UI state only** (page number, sort order, column visibility, filter selections). For sensitive configuration or user data, use secure server-side session storage instead.
 
 ```tsx
 const restoreToInitial = () => {
@@ -186,7 +207,7 @@ const dataBound = () => {
 
 ## Persist Column Template and Header Text
 
-> 🔒 **Security Warning:** `localStorage` and `sessionStorage` store data **unencrypted** in the browser. **Never store sensitive data** (passwords, tokens, PII, payment info, user secrets, authentication credentials) in persisted TreeGrid state. State persistence is safe for **UI state only** (expand/collapse state, page number, sort order, column visibility, filter selections). For sensitive configuration or user data, use secure server-side session storage instead.
+> 🔒 **Security Warning:** `localStorage` and `sessionStorage` store data **unencrypted** in the browser. **Never store sensitive data** (passwords, tokens, PII, payment info, user secrets, authentication credentials) in persisted Grid state. State persistence is safe for **UI state only** (page number, sort order, column visibility, filter selections). For sensitive configuration or user data, use secure server-side session storage instead.
 
 By default, `template`, `headerTemplate`, `headerText`, `formatter`, and `valueAccessor` are not persisted. To persist them, clone columns manually alongside `getPersistData()`:
 

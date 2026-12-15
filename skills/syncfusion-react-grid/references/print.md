@@ -3,8 +3,8 @@
 ## Table of Contents
 - [Overview](#overview)
 - [Basic Printing](#basic-printing)
-- [Print Configuration](#print-configuration)
 - [Print Customization](#print-customization)
+- [Verified Print API](#verified-print-api-official-docs)
 
 ## Overview
 
@@ -15,7 +15,7 @@ Print functionality allows users to print grid data with customizable templates,
 ### Enable Print
 
 ```tsx
-import { GridComponent, Inject, Print } from '@syncfusion/ej2-react-grids';
+import { GridComponent, ColumnsDirective, ColumnDirective, Inject, Toolbar, Print } from '@syncfusion/ej2-react-grids';
 
 <GridComponent dataSource={data} toolbar={['Print']}>
   <ColumnsDirective>
@@ -26,6 +26,8 @@ import { GridComponent, Inject, Print } from '@syncfusion/ej2-react-grids';
   <Inject services={[Toolbar, Print]} />
 </GridComponent>
 ```
+
+The built-in `Print` toolbar item prints directly (no `toolbarClick` needed). `print()` is the programmatic equivalent.
 
 ### Programmatic Print
 
@@ -54,79 +56,14 @@ function App() {
 export default App;
 ```
 
-## Print Configuration
-
-### Print Specific Columns
-
-```tsx
-const printSettings = {
-  columns: ['OrderID', 'CustomerID', 'Freight']
-};
-
-gridRef.current.print(printSettings);
-```
-
-### Print Selected Rows Only
-
-```tsx
-const printSelected = () => {
-  const selectedRecords = gridRef.current.getSelectedRecords();
-  gridRef.current.print({
-    dataSource: selectedRecords
-  });
-};
-```
-
-### Print Filtered Data
-
-```tsx
-const printFiltered = () => {
-  const filteredData = gridRef.current.getCurrentViewRecords();
-  gridRef.current.print({
-    dataSource: filteredData
-  });
-};
-```
-
 ## Print Customization
 
-### Custom Print Template
-
-```tsx
-const printTemplate = (props) => {
-  return (
-    <div className='print-container'>
-      <h2>Orders Report</h2>
-      <table>
-        <tr>
-          <th>Order ID</th>
-          <th>Customer</th>
-          <th>Freight</th>
-        </tr>
-        {props.map(row => (
-          <tr key={row.OrderID}>
-            <td>{row.OrderID}</td>
-            <td>{row.CustomerID}</td>
-            <td>${row.Freight.toFixed(2)}</td>
-          </tr>
-        ))}
-      </table>
-    </div>
-  );
-};
-
-const printWithTemplate = () => {
-  gridRef.current.print({
-    theme: { borders: { borderWidth: 1 } }
-  });
-};
-```
+`print()` takes no arguments. To change what is printed, use `printMode`, `beforePrint` and the other options in "Verified Print API" below.
 
 ### Print Styling
 
 ```tsx
-<GridComponent dataSource={data}>
-  {/* columns */}
+<>
   <style>{`
     @media print {
       .e-grid {
@@ -144,5 +81,43 @@ const printWithTemplate = () => {
       }
     }
   `}</style>
-</GridComponent>
+  <GridComponent dataSource={data} toolbar={['Print']}>
+    {/* columns */}
+    <Inject services={[Toolbar, Print]} />
+  </GridComponent>
+</>
 ```
+
+## Verified Print API (official docs)
+
+- `printMode`: `'AllPages'` (default) or `'CurrentPage'` (only the visible page).
+- `hierarchyPrintMode`: `'Expanded'` (default), `'All'`, `'None'`.
+- Events: `beforePrint` (`PrintEventArgs`: `element` is the print grid element, `selectedRows`, `hierarchyPrintMode`, `cancel`) and `printComplete`.
+- Row/column virtualization is not supported when printing. For very large data, export to Excel/CSV/PDF and print the file.
+
+### Print only selected rows (beforePrint)
+
+```tsx
+import { createElement } from '@syncfusion/ej2-base';
+import { PrintEventArgs } from '@syncfusion/ej2-react-grids';
+
+const beforePrint = (e: PrintEventArgs) => {
+  const rows = gridRef.current.getSelectedRows();
+  if (rows.length) {
+    const printGrid = (e.element as any).ej2_instances[0];
+    printGrid.getContent().querySelector('tbody').remove();
+    const tbody = createElement('tbody');
+    rows.forEach((r: Element) => tbody.appendChild(r.cloneNode(true)));
+    printGrid.getContentTable().appendChild(tbody);
+  }
+};
+<GridComponent ref={gridRef} toolbar={['Print']} selectionSettings={{ type: 'Multiple' }} beforePrint={beforePrint} />
+```
+
+### Show/hide columns only while printing
+
+Set `column.visible` in `toolbarClick` when `args.item.text === 'Print'`, then restore it in `printComplete`.
+
+### Expanded child grids from other pages
+
+Only expanded rows on the current page print by default. Capture state in `actionBegin` (`args.requestType === 'paging'`) using `getPrintGridModel(row.childGrid, 'Expanded')` over `getRowsObject()`, then merge it into `printgrid.expandedRows` inside `grid.on('printGrid-Init', args => ...)`.

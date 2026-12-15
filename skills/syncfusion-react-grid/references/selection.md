@@ -11,6 +11,8 @@
 - [Checkbox Selection](#checkbox-selection)
 - [Persist Selection](#persist-selection)
 - [Programmatic Selection](#programmatic-selection)
+- [Programmatic Deselection](#programmatic-deselection)
+- [Prevent Row Deselection](#prevent-row-deselection)
 - [Selection Events](#selection-events)
 - [Important Notes](#important-notes)
 
@@ -61,11 +63,13 @@ Use these properties inside `selectionSettings` to control selection behavior:
 - `allowColumnSelection`: enables column header selection
 - `checkboxOnly`: allows selection only when clicking the checkbox column
 - `checkboxMode`: `'Default' | 'ResetOnRowClick'`
-- `enableToggle`: allows a selected item to be deselected by clicking it again
-- `enableSimpleMultiRowSelection`: enables multiple row selection with a single click
-- `persistSelection`: keeps selection across paging and refresh for row/column selection
-- `cellSelectionMode`: `'Flow' | 'Box' | 'BoxWithBorder'`
-- `isRowSelectable`: callback used to conditionally allow or block row selection
+- `enableToggle`: allows a selected item to be deselected by clicking it again (default `true`)
+- `enableSimpleMultiRowSelection`: enables multiple row selection with a single click (default `false`)
+- `persistSelection`: keeps selection across paging and refresh for row/column selection (default `false`)
+- `cellSelectionMode`: `'Flow' | 'Box' | 'BoxWithBorder'` (default `Flow`)
+- Defaults: `allowColumnSelection` false, `checkboxOnly` false, `checkboxMode` `'Default'`
+- `isRowSelectable` is a **Grid-level** prop (not in `selectionSettings`): `(data, columns) => boolean`. `isRowNonDeselectable` (also Grid-level) keeps rows selected; it needs Multiple selection and a primary key, and turns `persistSelection` on
+- Other events: `checkBoxChange` (args: `checked`, `selectedRowIndexes`, `target`)
 
 ```tsx
 const selectionSettings = {
@@ -144,6 +148,8 @@ Use this when only some rows should be selectable. For example, you can block se
 
 ```tsx
 const isRowSelectable = (data: any) => data.Status !== 'Cancelled';
+
+<GridComponent dataSource={data} isRowSelectable={isRowSelectable}>{/* columns */}</GridComponent>
 ```
 
 ## Cell Selection
@@ -200,12 +206,16 @@ Click a column header to select it. For multiple columns, use `Ctrl + Click` for
 ### Programmatic column selection
 
 ```tsx
-const selectColumn = () => gridRef.current?.selectColumn(1);
-const selectColumns = () => gridRef.current?.selectColumns([0, 2]);
-const selectColumnsByRange = () => gridRef.current?.selectColumnsByRange(0, 2);
-const selectColumnWithExisting = () => gridRef.current?.selectColumnWithExisting(3);
-const clearColumnSelection = () => gridRef.current?.clearColumnSelection();
+// Column selection methods live on the Selection module, not on the grid itself
+const sel = () => gridRef.current?.selectionModule;
+const selectColumn = () => sel()?.selectColumn(1);
+const selectColumns = () => sel()?.selectColumns([0, 2]);
+const selectColumnsByRange = () => sel()?.selectColumnsByRange(0, 2);
+const selectColumnWithExisting = () => sel()?.selectColumnWithExisting(3);
+const clearColumnSelection = () => sel()?.clearColumnSelection();
 ```
+
+`gridRef.current.getSelectedColumnsUid()` returns the selected column UIDs.
 
 ## Checkbox Selection
 
@@ -298,9 +308,10 @@ function App() {
 
   const selectRows = () => gridRef.current?.selectRows([0, 2, 4]);
   const selectCell = () => gridRef.current?.selectCell({ rowIndex: 1, cellIndex: 2 });
-  const selectColumn = () => gridRef.current?.selectColumn(1);
+  const selectColumn = () => gridRef.current?.selectionModule.selectColumn(1); // requires allowColumnSelection
   const clearSelection = () => gridRef.current?.clearSelection();
-  const selectAll = () => gridRef.current?.selectAll();
+  // No grid.selectAll(): select a range of row indexes instead
+  const selectAll = () => gridRef.current?.selectRowsByRange(0, gridRef.current.getCurrentViewRecords().length - 1);
 
   return (
     <div>
@@ -321,7 +332,47 @@ function App() {
 }
 ```
 
-You can also read current state with `getSelectedRecords()`, `getSelectedRowIndexes()`, `getSelectedRows()`, and `getSelectedRowCellIndexes()`.
+Other methods: `selectRow(index, isToggle?)`, `selectRowsByRange(start, end?)`, `clearRowSelection(includeNonDeselectableRows?)`.
+
+## Programmatic Deselection
+
+Deselect rows from code with the row-index methods. Indexes that are not selected are ignored.
+
+```tsx
+gridRef.current?.deselectRow(2);          // one row
+gridRef.current?.deselectRows([0, 4]);    // several rows
+gridRef.current?.clearRowSelection();     // all rows, except non-deselectable rows
+gridRef.current?.clearRowSelection(true); // all rows, including non-deselectable rows
+gridRef.current?.clearSelection();        // rows and cells
+```
+
+- `deselectRows()` fires `rowDeselecting` before the change and `rowDeselected` after it. Setting `args.cancel = true` in `rowDeselecting` keeps the row selected.
+- Programmatic deselection is not limited by `isRowNonDeselectable`. That restriction applies only to user clicks and keyboard input, so `deselectRow` can clear a protected row.
+- Methods are no-ops while a row is in edit mode.
+
+## Prevent Row Deselection
+
+Use `isRowNonDeselectable` (Grid-level, not in `selectionSettings`) to keep matching rows selected when the user clicks them. The callback receives the row data and columns and returns `true` for rows that must stay selected.
+
+```tsx
+const isRowNonDeselectable = (data, columns) => data.Status === 'Locked';
+
+<GridComponent
+  dataSource={data}
+  selectionSettings={{ type: 'Multiple', mode: 'Row' }}
+  isRowNonDeselectable={isRowNonDeselectable}
+  allowSelection={true}
+>
+  {/* columns, with a column where isPrimaryKey={true} */}
+  <Inject services={[Selection]} />
+</GridComponent>
+```
+
+- Needs `type: 'Multiple'`, a primary-key column, and a non-cell selection mode. Without them the callback has no effect.
+- Setting the callback turns on `persistSelection`, even if it was set to `false`. Removing the callback does not turn it off again.
+- It does not stop programmatic deselection (see above).
+
+You can also read current state with `getSelectedRecords()`, `getSelectedRowIndexes()`, `getSelectedRows()`, `getSelectedRowCellIndexes()` and `getSelectedCellRecords()`.
 
 ## Selection Events
 
@@ -361,9 +412,10 @@ Useful event pairs include:
 
 - Set `allowSelection={false}` to disable selection completely.
 - Use `isPrimaryKey={true}` when you want persisted selection across paging or refresh.
-- `persistSelection` is not supported for cell selection.
+- `persistSelection` is not supported for cell selection and works only with `type: 'Multiple'`.
+- With multiple selection, the first click on an already-selected row (no Ctrl) clears the multi-selection; a second click deselects it when `enableToggle` is on.
 - `checkboxOnly` restricts selection to checkbox clicks.
-- `enableToggle` allows single-click select and deselect behavior.
-- `isRowSelectable` can be used to prevent selection for specific rows.
+- `enableToggle` allows single-click select and deselect behavior (default `true`).
+- `isRowSelectable` (a Grid prop) can be used to prevent selection for specific rows.
 - `Ctrl + Click` and `Shift + Click` are the standard multi-selection interactions for rows, cells, and columns.
 

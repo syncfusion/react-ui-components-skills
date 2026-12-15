@@ -220,6 +220,123 @@ For text-only customization without JSX, use localization — see [accessibility
 
 ---
 
+## Summary Tag Template
+
+The Summary Tag Template displays selected items as a formatted summary text in the input field instead of listing all selections individually. This is especially useful in `CheckBox` mode when working with large datasets and using the SelectAll option, as it significantly improves performance.
+
+### Property Defaults
+
+| Property | Type | Default | Purpose |
+|---|---|---|---|
+| `summaryTagCount` | `number` | `0` | Threshold that triggers summary template display |
+| `summaryTagTemplate` | `string` | `'${selectedCount} items selected'` | Customizable string template for displaying selected items in the input field |
+
+### Placeholder Tokens
+
+The following `${ ... }` tokens can be used inside the `summaryTagTemplate` string:
+
+| Token | Description |
+|---|---|
+| `${selectedCount}` | Total count of currently selected items |
+| `${totalCount}` | Total number of items in the data source |
+
+### Basic Summary Tag Template
+
+Pass `summaryTagCount` and `summaryTagTemplate` as plain string inputs on the `MultiSelectComponent`. The template engine replaces the `${selectedCount}` / `${totalCount}` tokens automatically:
+
+```tsx
+import { MultiSelectComponent } from '@syncfusion/ej2-react-dropdowns';
+import * as React from 'react';
+
+export default function App() {
+  const employeeData = [
+    { id: 'e1', name: 'Alice Johnson'   },
+    { id: 'e2', name: 'Bob Smith'       },
+    { id: 'e3', name: 'Charlie Brown'   },
+    { id: 'e4', name: 'Diana Prince'    }
+  ];
+  const fields = { text: 'name', value: 'id' };
+
+  // Plain string with token substitution — no JSX function needed
+  const summaryTagTemplate = '${selectedCount} of ${totalCount} items selected';
+
+  return (
+    <MultiSelectComponent
+      id="mtselement"
+      dataSource={employeeData}
+      fields={fields}
+      mode="CheckBox"
+      showSelectAll={true}
+      summaryTagCount={2}
+      summaryTagTemplate={summaryTagTemplate}
+      placeholder="Select employees"
+    />
+  );
+}
+```
+
+### Custom Formatted Summary with Inline JSX
+
+Render a richer summary chip by composing the `${selectedCount}` / `${totalCount}` tokens inside an inline JSX expression:
+
+```tsx
+import { MultiSelectComponent } from '@syncfusion/ej2-react-dropdowns';
+import * as React from 'react';
+
+export default function App() {
+  const employeeData = [
+    { id: 'e1', name: 'Alice'   },
+    { id: 'e2', name: 'Bob'     },
+    { id: 'e3', name: 'Charlie' }
+  ];
+  const fields = { text: 'name', value: 'id' };
+
+  // Build the template string from runtime counts so you can localize the label
+  const summaryTagTemplate = '${selectedCount} / ${totalCount} employees selected';
+
+  return (
+    <MultiSelectComponent
+      id="mtselement"
+      dataSource={employeeData}
+      fields={fields}
+      mode="CheckBox"
+      showSelectAll={true}
+      summaryTagCount={3}
+      summaryTagTemplate={summaryTagTemplate}
+      cssClass="custom-summary-tag"
+      placeholder="Select employees"
+    />
+  );
+}
+```
+
+```css
+/* styles.css */
+.e-multiselect .e-summary-wrapper {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  background: #e3f2fd;
+  border-radius: 14px;
+  font-size: 0.9rem;
+}
+.e-multiselect .e-summary-count    { font-weight: 600; color: #1565c0; }
+.e-multiselect .e-summary-divider  { color: #90a4ae; }
+.e-multiselect .e-summary-total    { color: #546e7a; }
+.e-multiselect .e-summary-label    { color: #455a64; margin-left: 4px; }
+```
+
+### Default Behavior (No Template Provided)
+
+When `summaryTagTemplate` is not provided, the component falls back to the built-in placeholder `'${selectedCount} items selected'`. Combined with the default `summaryTagCount: 0`, the summary text is rendered as soon as at least one item is selected. Provide both properties when you want to suppress the default format, change the threshold, or render the `${totalCount}` token.
+
+### Limitations
+
+> **Note:** Summary Tag Template only works in `CheckBox` mode because it has a built-in SelectAll option for bulk selection, which is what triggers the need for performance optimization. Other modes (`Default`, `Box`, `Delimiter`) don't support SelectAll and use different display formats, making template-based formatting unnecessary.
+
+---
+
 ## Template Performance Tips
 
 - **Keep templates simple:** Avoid heavy computation or nested components inside templates — they render for every visible item.

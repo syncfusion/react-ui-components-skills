@@ -11,7 +11,8 @@ Choose filter type by use case:
 ## Table of Contents
 - [1. FilterBar Filter](#1-filterbar-filter) — Template lifecycle (create/read/write/destroy)
 - [2. Menu Filter](#2-menu-filter) — Custom operators, filter.ui, MultiSelect
-- [3. Excel Filter](#3-excel-filter) — ENUM filtering, remote datasource, infinite scroll
+- [3. Excel/CheckBox Filter](#3-excelcheckbox-filter) — ENUM filtering, remote datasource, infinite scroll
+- [4. Advanced Filter](#4-advanced-filter) — Query Builder dialog, nested AND/OR rules, methods and events
 
 ---
 
@@ -44,11 +45,11 @@ Choose filter type by use case:
 
 ### Modes: Immediate vs OnEnter
 ```tsx
-// Immediate (default) - Filter as you type
-const filterSettings = { mode: 'Immediate' };
-
-// OnEnter - Filter on Enter key press (better for large datasets)
+// OnEnter (default) - Filter on Enter key press (better for large datasets)
 const filterSettings = { mode: 'OnEnter' };
+
+// Immediate - Filter automatically after a delay (immediateModeDelay, default 1500 ms)
+const filterSettings = { mode: 'Immediate', immediateModeDelay: 500 };
 
 <GridComponent dataSource={data} filterSettings={filterSettings}>
   {/* columns */}
@@ -60,10 +61,11 @@ const filterSettings = { mode: 'OnEnter' };
 Replace default text input with custom components:
 
 ```tsx
+let dateElement;
 const dateFilterTemplate = {
   create: (args) => {
     // Step 1: Initialize component once
-    const dateElement = document.createElement('input');
+    dateElement = document.createElement('input');
     args.target.appendChild(dateElement);
     new DatePicker().appendTo(dateElement);
   },
@@ -113,6 +115,33 @@ const filterSettings = { type: 'Menu' };
   <Inject services={[Filter]} />
 </GridComponent>
 ```
+
+### Named and Relative Date Ranges
+
+For a date column, the Menu filter's `between` operator can show a date-range picker with preset ranges. Turn it on with `filter.dateRanges` on the column.
+
+```tsx
+<ColumnDirective
+  field='OrderDate'
+  type='date'
+  filter={{
+    type: 'Menu',
+    dateRanges: {
+      enablePresets: true,
+      presetMode: 'Both',   // 'Default' | 'Custom' | 'Both'
+      customPresetRanges: [
+        { label: 'Q1 2024', start: new Date(2024, 0, 1), end: new Date(2024, 2, 31) }
+      ]
+    }
+  }}
+/>
+```
+
+- `enablePresets: false` (default) shows no presets.
+- `presetMode: 'Default'` (default) shows the built-in presets: This Week, This Month, This Year, Last Week, Last Month, Last 3 Months, Last 6 Months and Last Year. The labels are localized.
+- `presetMode: 'Custom'` shows only `customPresetRanges`. `'Both'` shows the built-in presets, then the custom ones.
+- Each custom range needs a non-empty `label`, valid `start` and `end` dates, and `start` not later than `end`. Invalid entries are dropped silently.
+- The ranges are fixed dates. "Relative" presets such as "Last 7 days" are not a grid setting, so compute the dates in your code and pass them in `customPresetRanges`.
 
 ### Custom Components via filter.ui
 
@@ -199,6 +228,10 @@ const multiSelectFilter = {
 
 <ColumnDirective field='CustomerID' filter={multiSelectFilter} />
 ```
+
+> In the `filter.ui` snippets above, keep the created input element in an outer variable (as in the FilterBar example) so `read`/`write` can reach `ej2_instances[0]`.
+
+The `filter` object (`IFilter`) also supports `type` (per-column override: `'Menu' | 'CheckBox' | 'Excel' | 'FilterBar'`), `dataSource`, `operator` (default operator), `hideSearchbox`, `itemTemplate`, `params` and `dateRanges` (preset ranges for the `between` date picker).
 
 ### Custom Inputs via filter.params
 
@@ -315,7 +348,7 @@ const filterSettings = {
 
 ```tsx
 const handleActionBegin = (args) => {
-  if (args.requestType === 'filterchoicerequest' || args.requestType === 'filtersearchbegin') {
+  if (args.requestType === 'filterchoicerequest' || args.requestType === 'filterSearchBegin') {
     args.filterChoiceCount = 3000;  // Show 3000 instead of default 1000
   }
 };
@@ -352,6 +385,93 @@ const iconTemplate = (props) => (
 
 // Hide sort options (CSS)
 .e-excel-ascending, .e-excel-descending { display: none; }
+```
+
+## 4. Advanced Filter
+
+Advanced filtering uses a Query Builder dialog to create complex conditions with multiple criteria and logical operators.
+
+### Enable
+
+Set `allowAdvancedFiltering={true}`. This adds a **Filter** button to the toolbar that opens the Query Builder dialog. Inject the `AdvancedFilter` module with the other required modules (including `Toolbar`).
+
+```tsx
+import { GridComponent, Inject, Toolbar, AdvancedFilter } from '@syncfusion/ej2-react-grids';
+
+<GridComponent dataSource={data} allowAdvancedFiltering={true}>
+  {/* columns */}
+  <Inject services={[Toolbar, AdvancedFilter]} />
+</GridComponent>
+```
+
+### Initial filter
+
+Use `advancedFilterSettings.queryBuilderSettings` to define a rule applied on load. Hidden columns are excluded from the builder unless `advancedFilterSettings.includeHiddenColumns` is `true`.
+
+### Methods
+
+| Method | Purpose |
+|---|---|
+| `openAdvancedFilterDialog()` | Open the dialog |
+| `closeAdvancedFilterDialog()` | Close the dialog |
+| `applyAdvancedFilter(rule)` | Apply the given rule |
+| `clearAdvancedFilter()` | Clear the filter and restore the original view |
+| `getAdvancedFilter()` | Get the current rule |
+| `setAdvancedFilter(rule)` | Set the rule in the Query Builder |
+
+### Events
+
+| Event | When | Cancel |
+|---|---|---|
+| `advancedFilterOpen` | Dialog opens (args expose dialog and Query Builder) | – |
+| `advancedFilterClose` | Dialog closes | `args.cancel = true` keeps it open |
+| `advancedFilterBegin` | Before a filter is applied or cleared | `args.cancel = true` stops the operation |
+| `advancedFilterComplete` | After apply/clear, once data is bound | – |
+
+---
+
+## Filter Modes
+
+Control when filters are applied: **Default** (after clicking OK) or **Immediate** (instant live update as you check/uncheck items) with Excel or CheckBox filtering.
+
+### Default Mode
+
+Apply filters only after user clicks OK button. Best for large datasets and performance.
+
+**When to Use:**
+- Large datasets (10k+ rows) — single filter action is more efficient than multiple updates
+- Power users need to preview selections before applying
+- Complex multi-column filtering scenarios
+- Performance-critical applications
+
+```tsx
+const filterSettings = { type: 'Excel', mode: 'Default' };
+<GridComponent dataSource={data} filterSettings={filterSettings} allowFiltering={true}>
+  <ColumnsDirective>
+    <ColumnDirective field='Status' headerText='Status' />
+  </ColumnsDirective>
+  <Inject services={[Filter]} />
+</GridComponent>
+```
+
+### Immediate Mode
+
+Update results instantly as user checks/unchecks items. Best for quick exploratory filtering and small datasets.
+
+**When to Use:**
+- Small to medium datasets (< 10k rows) — instant feedback is responsive
+- Quick exploratory filtering and data discovery
+- Mobile apps — eliminates extra click on OK button
+- End users unfamiliar with traditional filter dialogs
+
+```tsx
+const filterSettings = { type: 'CheckBox', mode: 'Immediate' };
+<GridComponent dataSource={data} filterSettings={filterSettings} allowFiltering={true}>
+  <ColumnsDirective>
+    <ColumnDirective field='Status' headerText='Status' />
+  </ColumnsDirective>
+  <Inject services={[Filter]} />
+</GridComponent>
 ```
 
 ---
@@ -399,7 +519,7 @@ const current = grid.filterSettings.columns;
 | Feature | FilterBar | Menu | Excel |
 |---------|-----------|------|-------|
 | UI | Inline cells | Dialog | Checkbox list |
-| Operators | Limited (=,!=,>,<,*,%) | Full set | All unique values |
+| Operators | Expression shortcuts (=,!=,>,<,*,%) | Full set | All unique values |
 | Custom templates | Yes (create/read/write) | Yes (filter.ui) | Yes (itemTemplate) |
 | Large data | Slow | Good | Excellent (+ scrolling) |
 | Learning curve | Low | Medium | Low |

@@ -829,6 +829,13 @@ Navigate to specific topics based on your implementation needs:
 - Custom styling and responsive design
 - Capacity limits and validation
 
+#### Virtualization
+📄 **Read:** [references/listbox-virtualization.md](references/listbox-virtualization.md)
+- `enableVirtualization: true` with a fixed `height` for large datasets
+- Module injection with `<Inject services={[VirtualScroll]} />` inside the `ListBoxComponent`
+- Virtualization with checkbox selection and filtering
+- Programmatic add/remove/select with virtualization on
+
 #### API Reference
 📄 **Read:** [references/api.md](references/listbox-api.md)
 - Complete list of all properties with types and defaults
@@ -1285,6 +1292,7 @@ export default function App() {
 - Value/chip templates for selected display
 - Group header templates
 - Header, footer, no-records, and action-failure templates
+- Summary Tag Template (`summaryTagTemplate` + `summaryTagCount`) — compact bulk-selection summary (CheckBox mode only)
 
 #### Selection Modes and Features
 📄 **Read:** [references/selection-and-features.md](references/multiselect-selection-and-features.md)

@@ -30,22 +30,11 @@ import { GridComponent, ColumnsDirective, ColumnDirective } from '@syncfusion/ej
 </GridComponent>
 ```
 
+Keyboard: `Ctrl+C` copies selected rows/cells; `Ctrl+Shift+H` copies with headers; `Ctrl+V` pastes (see Paste below).
+
 ### Copy with Headers
 
-```tsx
-const contextMenuItems = [
-  'Copy',           // Copy selected cells
-  'CopyWithHeader'  // Copy with column headers
-];
-
-<GridComponent
-  dataSource={data}
-  contextMenuItems={contextMenuItems}
->
-  {/* columns */}
-  <Inject services={[ContextMenu]} />
-</GridComponent>
-```
+There is no `CopyWithHeader` context-menu item. Use `Ctrl+Shift+H`, or call `grid.copy(true)` (e.g. from a custom context-menu item or an external button).
 
 ### Programmatic Copy
 
@@ -56,9 +45,7 @@ function App() {
   const gridRef = useRef(null);
 
   const copySelectedCells = () => {
-    const selectedCells = gridRef.current.getSelectedRows();
-    const text = selectedCells.map(cell => cell.toString()).join('\n');
-    navigator.clipboard.writeText(text);
+    gridRef.current.copy();      // copy(true) to include headers
   };
 
   return (
@@ -75,28 +62,33 @@ function App() {
 export default App;
 ```
 
-### Paste Data
+### AutoFill
+
+Drag the fill handle at the bottom-right of a cell selection to copy values into target cells. Requirements: `enableAutoFill={true}`, `selectionSettings={{ mode: 'Cell', cellSelectionMode: 'Box', type: 'Multiple' }}`, `editSettings.mode='Batch'` (inject `Edit`).
 
 ```tsx
-const handlePaste = (e) => {
-  e.preventDefault();
-  const clipboardData = e.clipboardData.getData('text');
-  const rows = clipboardData.split('\n');
+<GridComponent dataSource={data} enableAutoFill={true}
+  editSettings={{ allowEditing: true, allowAdding: true, allowDeleting: true, mode: 'Batch' }}
+  selectionSettings={{ mode: 'Cell', cellSelectionMode: 'Box', type: 'Multiple' }}>
+  {/* columns with isPrimaryKey */}
+  <Inject services={[Edit, Toolbar]} />
+</GridComponent>
+```
 
-  rows.forEach(row => {
-    const values = row.split('\t');
-    // Process pasted data
-    gridRef.current.addRecord({
-      OrderID: values[0],
-      CustomerID: values[1],
-      Freight: parseFloat(values[2])
-    });
-  });
+Limitations: no string→number/date conversion (can give NaN/empty); copies values only, no sequence/pattern inference; with virtual/infinite scrolling or column virtualization it applies only to cells in the viewport.
+
+### Paste Data
+
+Paste uses `Ctrl+V` into selected cells (copy from the grid or an external app, select target cells). Needs batch editing with cell selection, like AutoFill. `beforePaste` fires per pasted cell with `{ column, data, rowIndex, cancel }` (not a DOM paste event); set `args.cancel = true` to skip a cell or change `args.data`. `beforeAutoFill` (`{ column, value, cancel }`) is the equivalent for AutoFill.
+
+```tsx
+const beforePaste = (args) => {
+  if (args.column.field === 'OrderID') args.cancel = true; // protect a column
 };
 
 <GridComponent
   dataSource={data}
-  beforePaste ={handlePaste}
+  beforePaste={beforePaste}
 >
   {/* columns */}
 </GridComponent>
@@ -107,9 +99,10 @@ const handlePaste = (e) => {
 ### Before Copy Event
 
 ```tsx
+// args: { data: string (tab/newline-delimited text), cancel }
 const beforeCopy = (args) => {
   console.log('Copying:', args.data);
-  // Modify clipboard data if needed
+  // args.cancel = true to block, or replace args.data with a modified string
 };
 
 <GridComponent
@@ -149,9 +142,9 @@ const copyFilteredData = () => {
 
 ```tsx
 const copyFormattedData = () => {
-  const selectedCells = gridRef.current.getSelectedRows();
+  const selectedRecords = gridRef.current.getSelectedRecords(); // getSelectedRows() returns HTML elements
   
-  const formattedData = selectedCells.map(row => ({
+  const formattedData = selectedRecords.map(row => ({
     ...row,
     Freight: `$${row.Freight.toFixed(2)}`,
     OrderDate: row.OrderDate?.toLocaleDateString()
@@ -175,17 +168,8 @@ function GridWithCustomCopy() {
   const gridRef = useRef(null);
 
   const beforeCopy = (args) => {
-    // Format numbers with currency symbol
-    const formattedData = args.data.map(row => ({
-      ...row,
-      Freight: new Intl.NumberFormat('en-US', {
-        style: 'currency',
-        currency: 'USD'
-      }).format(row.Freight)
-    }));
-
-    // Update args to use formatted data
-    args.data = formattedData;
+    // args.data is a string (tab/newline-delimited), not an array of objects
+    args.data = args.data.toUpperCase();
   };
 
   return (
@@ -401,18 +385,7 @@ export default GridWithCSVCopy;
 
 ```tsx
 const beforeCopy = (args) => {
-  // Add timestamp and metadata
-  const timestamp = new Date().toLocaleString();
-  const metadata = `\n\n--- Copied on ${timestamp} ---`;
-  
-  // Format each row
-  args.data = args.data.map(row => ({
-    OrderID: row.OrderID,
-    Customer: row.CustomerID,
-    Amount: `$${row.Freight.toFixed(2)}`,
-    Date: new Date(row.OrderDate).toLocaleDateString()
-  }));
-
-  args.copiedData = JSON.stringify(args.data, null, 2) + metadata;
+  // args.data is a string; append metadata
+  args.data = args.data + `\n--- Copied on ${new Date().toLocaleString()} ---`;
 };
 ```

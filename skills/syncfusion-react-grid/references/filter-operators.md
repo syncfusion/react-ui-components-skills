@@ -33,14 +33,19 @@ Grid supports 21+ operators for different data types. Set via `operator` propert
 | `isnotnull` | All | Value IS NOT null | String, Number, Date |
 | `isempty` | String | Value IS empty string | String |
 | `isnotempty` | String | Value IS NOT empty | String |
-| `between` | Number/Date | Within range start-end | Number, Date |
-| `in` | All | Matches any in list | String, Number, Date |
-| `notin` | All | NOT in list | String, Number, Date |
+| `between` | Date | Within range start-end (Filter Menu date columns; `filterByColumn` takes a `[start, end]` array) | Date, DateTime |
+| `in` | All | Matches any in list (Filter Menu string/number/boolean only) | String, Number, Boolean |
+| `notin` | All | NOT in list (Filter Menu only) | String, Number, Boolean |
+| `like` | String | SQL-style `%` pattern | String |
+| `wildcard` | String | `*` pattern | String |
+
+Operator names are case-insensitive (`startsWith` = `startswith`). The null checks are `isnull` and `isnotnull` (the Filter Menu list uses these; the `IFilterOperator` typing also lists `notnull`). `isnull`/`isnotnull`/`isempty`/`isnotempty` need no value. Operators in the table that the Filter Menu does not list (e.g. `between` for numbers) are not part of the built-in menu; supply your own via `filterSettings.operators` (`stringOperator`, `numberOperator`, `dateOperator`, `datetimeOperator`, `booleanOperator`).
 
 **Default Operators by Type:**
 - String columns: `startswith`
 - Numeric columns: `equal`
 - Boolean columns: `equal`
+- `filterByColumn(field, operator, value, predicate?, matchCase?, ignoreAccent?)`: `predicate` defaults to `'or'` when `value` is an array, otherwise `'and'`. Number and date columns always match case.
 - Date columns: `equal`
 
 ### Using Filter Operators
@@ -147,7 +152,7 @@ Pattern matching on string columns using `*` symbol.
 
 ### LIKE Filter (percent %)
 
-Similar to SQL LIKE operator, works in Filter Menu and Filter Bar with `showFilterBarOperator: true`.
+Similar to SQL LIKE operator, works on string columns in Filter Menu, Filter Bar with `showFilterBarOperator: true`, and the Custom Filter of the Excel filter.
 
 | Pattern | Matches |
 |---------|---------|
@@ -173,14 +178,14 @@ const filterSettings = {
 Control whether filtering considers letter case via `enableCaseSensitivity` property in `filterSettings`.
 
 ```tsx
+import { useRef } from 'react';
 import { SwitchComponent } from '@syncfusion/ej2-react-buttons';
 
 function App() {
-  let grid;
-  const [caseSensitive, setCaseSensitive] = useState(false);
+  const gridRef = useRef(null);
 
   const handleToggle = (args) => {
-    grid.filterSettings.enableCaseSensitivity = args.checked;
+    gridRef.current.filterSettings.enableCaseSensitivity = args.checked;
   };
 
   return (
@@ -189,10 +194,9 @@ function App() {
       <SwitchComponent change={handleToggle}></SwitchComponent>
       
       <GridComponent 
-        ref={(g) => grid = g}
+        ref={gridRef}
         dataSource={data} 
         allowFiltering={true}
-        filterSettings={{ enableCaseSensitivity: caseSensitive }}
       >
         <ColumnsDirective>
           <ColumnDirective field='OrderID' headerText='Order ID' width='100' textAlign='Right' />

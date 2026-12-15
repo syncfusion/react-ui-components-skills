@@ -1040,7 +1040,7 @@ Group-level properties:
 - `groupIconCss` - Icon for overflow button
 - `showLauncherIcon` - Show launcher icon (boolean)
 - `isCollapsible` - Allow group to collapse (default: true)
-- `priority` - Collapse order (higher = collapse first)
+- `priority` - Collapse order (higher = collapse first). In Simplified layout it orders group overflow only when no group in the tab sets `enableGroupOverflow`; otherwise item `overflowPriority` applies (see [layouts-display-modes.md](layouts-display-modes.md#overflow-priority-for-items))
 - `enableGroupOverflow` - Dedicated overflow for group (boolean)
 
 ## Group Orientation

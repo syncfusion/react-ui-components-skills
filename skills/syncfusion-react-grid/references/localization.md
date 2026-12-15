@@ -12,7 +12,7 @@
 
 ## Overview
 
-Syncfusion React Grid supports 60+ languages and locales, providing automatic formatting based on culture settings.
+Syncfusion React Grid texts are localized through `L10n.load` and the `locale` property; number and date formatting follow the culture set with `setCulture` (CLDR data required for non-English cultures).
 
 ---
 
@@ -20,28 +20,29 @@ Syncfusion React Grid supports 60+ languages and locales, providing automatic fo
 
 ### Set Grid Locale
 
+> `@syncfusion/ej2-base` has no exported `setLocale` function (`setLocale` is only an instance method of `L10n`). Translations are registered with `L10n.load({...})` and selected per grid with the `locale` property. English is built in; every other language needs `L10n.load` with a translation object (get ready-made files from the `ej2-locale` repo). Keys live under the `grid` and `pager` namespaces.
+
 ```tsx
 import { GridComponent, ColumnsDirective, ColumnDirective } from '@syncfusion/ej2-react-grids';
-import { setLocale } from '@syncfusion/ej2-base';
+import { L10n } from '@syncfusion/ej2-base';
+import deDELocalization from './locale.json'; // { "de-DE": { "grid": {...}, "pager": {...} } }
+// (TypeScript needs "resolveJsonModule": true in tsconfig.json)
 
-// Set locale for all Syncfusion components
-setLocale('de');  // German
-// setLocale('fr');  // French
-// setLocale('es');  // Spanish
-// setLocale('ja');  // Japanese
-// setLocale('zh');  // Chinese
-// setLocale('ar');  // Arabic
-// setLocale('pt');  // Portuguese
+L10n.load(deDELocalization);
 
 <GridComponent
   dataSource={data}
-  locale='de'
+  locale='de-DE'
 >
   <ColumnsDirective>
     <ColumnDirective field='OrderID' headerText='Order ID' width='100' />
   </ColumnsDirective>
 </GridComponent>
 ```
+
+Each grid has its own `locale`, so two grids on one page can use different languages (load both translations). To switch language at runtime, change the `locale` property (`gridRef.current.locale = 'fr-FR'`).
+
+Common keys: `grid`: `EmptyRecord`, `GroupDropArea`, `UnGroup`, `Add/Edit/Delete/Update/Cancel/Save`, `ConfirmDelete`, `CancelEdit`, `BatchSaveConfirm`, `BatchSaveLostChanges`, `EditFormTitle`, `AddFormTitle`, `FilterButton/ClearButton`, `StartsWith/EndsWith/Contains/Equal/...`, `SelectAll`, `Blanks`, `SortAtoZ/SortZtoA`, `Columnchooser`, `ChooseColumns`, `Search`, `Print`, `Pdfexport/Excelexport/Csvexport`, `Copy`, `Group/Ungroup`, `AutoFit/AutoFitAll`, `Expanded/Collapsed`, ARIA texts (`FilterMenuDialogARIA`, `ColumnMenuDescription`, `GroupDescription`, `SortDescription`...). `pager`: `currentPageInfo` (`{0} of {1} pages`), `totalItemsInfo` (`({0} items)`), `firstPageTooltip`, `lastPageTooltip`, `nextPageTooltip`, `previousPageTooltip`, `nextPagerTooltip`, `previousPagerTooltip`, `pagerDropDown`.
 
 ### Available Locales
 
@@ -71,8 +72,7 @@ const locales = [
 ];
 
 const handleLocaleChange = (locale) => {
-  setLocale(locale);
-  // Grid updates automatically
+  gridRef.current.locale = locale;  // translation must already be loaded via L10n.load
 };
 ```
 
@@ -83,10 +83,13 @@ const handleLocaleChange = (locale) => {
 ### Date Culture Settings
 
 ```tsx
-import { GridComponent, ColumnsDirective, ColumnDirectiveInjection, Page } from '@syncfusion/ej2-react-grids';
-import { setCulture } from '@syncfusion/ej2-base';
+import { GridComponent, ColumnsDirective, ColumnDirective, Inject, Page } from '@syncfusion/ej2-react-grids';
+import { setCulture, setCurrencyCode, loadCldr } from '@syncfusion/ej2-base';
 
-// Set culture (automatically sets locale, date/number format)
+// Non-English cultures need CLDR JSON loaded first (ca-gregorian, numbers, currencies, timeZoneNames, numberingSystems)
+// loadCldr(caGregorian, numbers, currencies, timeZoneNames, numberingSystems);
+// setCurrencyCode('EUR');  // currency symbol for 'C' formats
+// setCulture only affects number/date formatting; it does NOT translate grid text (use L10n.load + locale)
 setCulture('de-DE');  // German - Germany
 setCulture('en-US');  // English - United States
 setCulture('ja-JP');  // Japanese - Japan
@@ -111,8 +114,7 @@ setCulture('zh-CN');  // Chinese - China
 ### Browser Locale Auto-Detection
 
 ```tsx
-import { getCulture } from '@syncfusion/ej2-base';
-
+// Translations for the detected locale must be registered with L10n.load, and CLDR data with loadCldr
 function GridWithAutoCulture() {
   const browserLocale = navigator.language;  // e.g., 'en-US'
   
@@ -229,7 +231,7 @@ function GridWithAutoCulture() {
 ### Date Picker Locale
 
 ```tsx
-import { GridComponent, Inject, Edit } from '@syncfusion/ej2-react-grids';
+import { GridComponent, ColumnsDirective, ColumnDirective, Inject, Edit } from '@syncfusion/ej2-react-grids';
 
 <GridComponent
   dataSource={data}
@@ -271,7 +273,7 @@ import { GridComponent, Inject, Edit } from '@syncfusion/ej2-react-grids';
 // de-DE: 1.234,56 €
 // fr-FR: 1 234,56 €
 // ja-JP: ¥1234
-// gb: £1,234.56
+// en-GB: £1,234.56 (with setCurrencyCode('GBP'); the code is global, not per locale)
 ```
 
 ### Custom Currency Format
@@ -280,7 +282,7 @@ import { GridComponent, Inject, Edit } from '@syncfusion/ej2-react-grids';
 import { GridComponent, ColumnsDirective, ColumnDirective, Inject, Page } from '@syncfusion/ej2-react-grids';
 
 function GridWithCurrency() {
-  const userCurrency = getUserCurrency();  // 'USD', 'EUR', 'GBP', etc.
+  const userCurrency = 'EUR';  // 'USD', 'EUR', 'GBP', etc.
 
   const currencyFormat = (value) => {
     return new Intl.NumberFormat('en-US', {
@@ -363,28 +365,7 @@ function GridWithRTLToggle() {
 export default GridWithRTLToggle;
 ```
 
-### RTL CSS
-
-```css
-/* Apply RTL styles */
-[data-rtl='true'] .e-grid {
-  direction: rtl;
-  text-align: right;
-}
-
-[data-rtl='true'] .e-grid .e-gridheader {
-  text-align: right;
-}
-
-[data-rtl='true'] .e-grid .e-gridcontent td {
-  text-align: right;
-}
-
-[data-rtl='true'] .e-grid .e-sortindicator::before {
-  left: auto;
-  right: 2px;
-}
-```
+The `enableRtl` property adds the `e-rtl` class to the grid; the Syncfusion theme CSS handles the mirrored layout, so custom RTL CSS is normally unnecessary. `enableRtl(status)` from `@syncfusion/ej2-base` sets the global default for components created afterwards.
 
 ---
 
@@ -401,9 +382,12 @@ L10n.load({
   'de': {
     'grid': {
       'EmptyRecord': 'Keine Datensätze gefunden',
-      'Pagerformat': '{0} to {1} von {2} Elementen',
       'BatchSaveConfirm': 'Möchten Sie die Änderungen speichern?',
-      'BatchDeleteConfirm': 'Möchten Sie die ausgewählten Datensätze löschen?'
+      'ConfirmDelete': 'Datensatz wirklich löschen?'
+    },
+    'pager': {
+      'currentPageInfo': '{0} von {1} Seiten',
+      'totalItemsInfo': '({0} Elemente)'
     }
   }
 });
@@ -419,33 +403,30 @@ L10n.load({
 L10n.load({
   'en': {
     'grid': {
-      // Paging
-      'Pagerformat': 'Showing {0} to {1} of {2} records',
-      'PagerItemsPerPage': 'Items per page',
-      
+      // Empty grid
+      'EmptyRecord': 'No records to display',
+
       // Sorting
       'SortAscending': 'Sort Ascending',
       'SortDescending': 'Sort Descending',
-      
-      // Filtering
-      'NoRecordsToDisplay': 'No records to display',
-      'SerialNumberColumn': '#',
-      
+
       // Editing
       'EditOperationAlert': 'No records selected for edit operation',
       'DeleteOperationAlert': 'No records selected for delete operation',
       'SaveButton': 'Save',
       'CancelButton': 'Cancel',
-      'EditButton': 'Edit',
-      'DeleteButton': 'Delete',
-      
-      // Grouping  
+
+      // Grouping
       'GroupDropArea': 'Drag a column header here to group its column',
-      
-      // Export
-      'ExcelExport': 'Excel Export',
-      'PdfExport': 'PDF Export',
-      'CsvExport': 'CSV Export'
+
+      // Toolbar export items (note the lower-case second word)
+      'Excelexport': 'Excel Export',
+      'Pdfexport': 'PDF Export',
+      'Csvexport': 'CSV Export'
+    },
+    'pager': {
+      'currentPageInfo': '{0} of {1} pages',
+      'totalItemsInfo': '({0} items)'
     }
   }
 });
@@ -455,13 +436,12 @@ L10n.load({
 
 ```tsx
 import React, { useState } from 'react';
-import { setLocale } from '@syncfusion/ej2-base';
+// L10n.load(...) each language once at module level
 
 function GridWithLanguageSelector() {
   const [language, setLanguage] = useState('en');
 
   const handleLanguageChange = (newLanguage) => {
-    setLocale(newLanguage);
     setLanguage(newLanguage);
   };
 

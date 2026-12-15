@@ -7,6 +7,7 @@
 - [DataManager Configuration](#datamanager-configuration)
 - [Loading Indicators](#loading-indicators)
 - [Handling Data Source Changes](#handling-data-source-changes)
+- [Redux Service Binding](#redux-service-binding)
 
 ## Overview
 
@@ -101,7 +102,8 @@ export default App;
 3. **Match `field` names on `<ColumnDirective>` exactly to the JSON property names returned by the API** — any mismatch causes empty columns
 4. Choose the correct adaptor based on your API response shape:
    - `UrlAdaptor` → API returns `{ result: [...], count: N }`
-   - `WebApiAdaptor` → API returns a plain array or `{ value: [...], Count: N }`
+   - `WebApiAdaptor` → API returns a plain array or `{ Items: [...], Count: N }`
+   - `ODataV4Adaptor` → API returns `{ value: [...], '@odata.count': N }`
 5. For paging with `UrlAdaptor`, the API **must** return a `count` field with the total record count — without it the pager shows incorrect page numbers
 6. Add `loadingIndicator={{ indicatorType: 'Spinner' }}` or `'Shimmer'` **only when** the prompt asks for a loading indicator or the scenario explicitly involves async API fetching — never add it for local data
 7. With `UrlAdaptor`, all operations (filter, search, sort, page) are **automatically sent server-side** — inject `Filter`, `Search`, `Sort`, `Page` modules as normal; no custom query logic needed
@@ -141,7 +143,7 @@ export default App;
 
 The Grid supports multiple adaptor types for different backend architectures:
 
-**1. UrlAdaptor** - Standard REST API
+**1. UrlAdaptor** - Server that accepts the DataManager POST body (filter/sort/page parameters)
 
 ```tsx
 const data = new DataManager({
@@ -150,7 +152,7 @@ const data = new DataManager({
 });
 ```
 
-**2. ODataV4Adaptor** - OData v4 services with advanced filtering
+**2. ODataV4Adaptor** - OData v4 services
 
 ```tsx
 import { ODataV4Adaptor } from '@syncfusion/ej2-data';
@@ -180,15 +182,15 @@ import { GraphQLAdaptor } from '@syncfusion/ej2-data';
 
 const data = new DataManager({
   url: 'url',
-  adaptor: new GraphQLAdaptor(),
-  query: `{
-    orders {
-      id
-      customer
-      amount
-      date
-    }
-  }`
+  adaptor: new GraphQLAdaptor({
+    response: { result: 'orders.result', count: 'orders.count' },
+    query: `query OrdersData($datamanager: DataManagerInput) {
+      orders(datamanager: $datamanager) {
+        count
+        result { OrderID CustomerID Freight }
+      }
+    }`
+  })
 });
 ```
 
@@ -196,20 +198,20 @@ For detailed examples of all adaptor types, see [references/adaptors.md](adaptor
 
 ### Error Handling
 
-Handle data loading errors gracefully:
+Handle data loading errors with `actionFailure`. Create the `DataManager` outside the component (or in `useMemo`) so a re-render does not recreate it and reload the grid:
 
 ```tsx
 import { DataManager, UrlAdaptor } from '@syncfusion/ej2-data';
 import { GridComponent, Inject, Page } from '@syncfusion/ej2-react-grids';
 import React, { useState } from 'react';
 
+const data = new DataManager({
+  url: 'url',
+  adaptor: new UrlAdaptor()
+});
+
 function App() {
   const [error, setError] = useState(null);
-
-  const data = new DataManager({
-    url: 'url',
-    adaptor: new UrlAdaptor()
-  });
 
   const handleActionFailure = (args) => {
     console.error('Data loading failed:', args.error);
@@ -237,116 +239,50 @@ export default App;
 
 ### Loading States
 
-Display loading indicators while data is being fetched:
-
-```tsx
-import { GridComponent } from '@syncfusion/ej2-react-grids';
-import { Spinner } from '@syncfusion/ej2-react-popups';
-import React, { useState } from 'react';
-
-function App() {
-  const [isLoading, setIsLoading] = useState(false);
-
-  const handleDataBound = () => {
-    setIsLoading(false);
-  };
-
-  const handleActionBegin = (args) => {
-    if (args.requestType === 'beforesend') {
-      setIsLoading(true);
-    }
-  };
-
-  return (
-    <div>
-      {isLoading && <Spinner type='Bootstrap'></Spinner>}
-      
-      <GridComponent
-        dataSource={data}
-        actionBegin={handleActionBegin}
-        dataBound={handleDataBound}
-      >
-        {/* columns */}
-      </GridComponent>
-    </div>
-  );
-}
-
-export default App;
-```
-
-### Shimmer Loading
-
-Show skeleton loading during data fetch:
-
-```tsx
-function ShimmerGrid() {
-  const [isLoading, setIsLoading] = useState(true);
-
-  setTimeout(() => setIsLoading(false), 2000);
-
-  if (isLoading) {
-    return (
-      <div style={{ padding: '20px' }}>
-        {[...Array(5)].map((_, i) => (
-          <div key={i} style={{ 
-            height: '40px', 
-            marginBottom: '10px',
-            backgroundColor: '#e0e0e0',
-            borderRadius: '4px',
-            animation: 'pulse 1.5s infinite'
-          }} />
-        ))}
-        <style>{`
-          @keyframes pulse {
-            0%, 100% { opacity: 1; }
-            50% { opacity: 0.5; }
-          }
-        `}</style>
-      </div>
-    );
-  }
-
-  return <GridComponent dataSource={data}>{/* columns */}</GridComponent>;
-}
-```
+The grid shows its own indicator while it fetches data; see [Loading Indicators](#loading-indicators) (`loadingIndicator.indicatorType` is `'Spinner'` or `'Shimmer'`). To control it manually, call `showSpinner()` / `hideSpinner()` on the grid instance.
 
 ### Custom Adaptor
 
 Create a custom adaptor for specialized data handling:
 
 ```tsx
-import { DataManager, Adaptor } from '@syncfusion/ej2-data';
+import { DataManager, DataResult, Query, UrlAdaptor } from '@syncfusion/ej2-data';
 
-class CustomAdaptorExample extends Adaptor {
-  constructor() {
-    super();
-    this.baseUrl = 'url';
-  }
-
+class CustomAdaptorExample extends UrlAdaptor {
   // Override processResponse to transform data
-  processResponse(response: any, dm?: DataManager, query?: Query, xhr?: XMLHttpRequest, request?: Request, params?: any): any {
-    const result = super.processResponse(response, dm, query, xhr, request, params);
-    
-    // Transform result
-    if (result && result.result) {
-      result.result = result.result.map((item: any) => ({
-        ...item,
-        processed: true
-      }));
-    }
-    
+  processResponse(data: DataResult, ds?: DataManager, query?: Query, xhr?: Request, request?: Object): DataResult {
+    const result: any = super.processResponse(data, ds, query, xhr, request);
+    result.result = result.result.map((item: any) => ({ ...item, processed: true }));
     return result;
   }
-
 }
 
 // Use in DataManager
 const dataManager = new DataManager({
+  url: 'url',
   adaptor: new CustomAdaptorExample(),
   crossDomain: true
 });
 ```
+
+### Cache Support
+
+Turn on caching in the `DataManager` options. The data manager wraps the adaptor in a `CacheAdaptor`, which keeps the responses of visited pages and skips the request for a page that is still cached.
+
+```tsx
+const dataManager = new DataManager({
+  url: '/api/orders',
+  adaptor: new UrlAdaptor(),
+  enableCache: true,
+  cachingPageSize: 20,       // page size used for cache entries
+  timeTillExpiration: 60000  // accepted but not enforced in 35.2.17 (see note below)
+});
+```
+
+- The options are `enableCache`, `cachingPageSize` and `timeTillExpiration`. They are `DataManager` options, not grid properties.
+- Cached pages are kept in the browser's `localStorage`, keyed by URL and query. A create, update or delete request is sent to the server rather than answered from the cache, and the cache is not cleared by it. In the 35.2.17 source, `timeTillExpiration` is passed to the adaptor but never read, so cached pages do not expire on that timer. Cached pages can show stale data until the browser storage is cleared. Do not rely on `timeTillExpiration` for freshness.
+- For infinite scrolling, the same switch is `infiniteScrollSettings.enableCache` (see [scrolling](scrolling.md)).
+- The typings give no default values for these three options, so set them explicitly.
 
 
 ## DataManager Configuration
@@ -356,10 +292,10 @@ const dataManager = new DataManager({
 | Adaptor | Use When | Expected API Response |
 |---------|----------|-----------------------|
 | `UrlAdaptor` | Your API is built to work with Syncfusion DataManager | `{ result: [...], count: N }` |
-| `WebApiAdaptor` | Standard Web API returning plain arrays or OData-like responses | `{ value: [...], Count: N }` or plain array |
-| `ODataAdaptor` | OData v3 service | OData XML/JSON format |
-| `ODataV4Adaptor` | OData v4 service | OData v4 JSON format |
-| `JsonAdaptor` | Local array already in memory | Plain JS array |
+| `WebApiAdaptor` | ASP.NET Web API (OData-style query string) | `{ Items: [...], Count: N }` or plain array |
+| `ODataAdaptor` | OData v3 service | OData v3 JSON |
+| `ODataV4Adaptor` | OData v4 service | `{ value: [...], '@odata.count': N }` |
+| `JsonAdaptor` | Local array already in memory (used automatically for arrays) | Plain JS array |
 
 > ⚠️ **If data is not loading**, the most common causes are:
 > 1. **Wrong URL** — the `url` is a placeholder or demo URL, not your real API
@@ -390,7 +326,8 @@ const dataManager = new DataManager({
   adaptor: new UrlAdaptor(),
   insertUrl: 'url',
   updateUrl: 'url',
-  removeUrl: 'url'
+  removeUrl: 'url',
+  batchUrl: 'url' // used for batch editing
 });
 ```
 
@@ -426,31 +363,27 @@ const loadingIndicator = { indicatorType: 'Shimmer' };
 </GridComponent>
 ```
 
-### Control Loading State
+To change the indicator type at runtime, set `grid.loadingIndicator.indicatorType` and call `grid.refreshColumns()`.
+
+### Prevent Local Time Zone Conversion for Dates
+
+The grid converts dates to the client's local time zone. To show dates exactly as the server sent them, set `DataUtil.serverTimezoneOffset = 0` in the grid `load` event (use a numeric offset such as `5.5` for a specific server zone), then refresh the grid.
 
 ```tsx
-import React, { useRef } from 'react';
+import { DataUtil } from '@syncfusion/ej2-data';
 
-function App() {
-  const gridRef = useRef(null);
-
-  const showLoading = () => {
-    // Grid automatically shows loading while fetching
-  };
-
-  return (
-    <GridComponent
-      ref={gridRef}
-      dataSource={dataManager}
-      loadingIndicator={{ indicatorType: 'Spinner' }}
-    >
-      {/* columns */}
-    </GridComponent>
-  );
-}
-
-export default App;
+<GridComponent dataSource={data} load={() => { DataUtil.serverTimezoneOffset = 0; }}>
+  <ColumnDirective field='OrderDate' format='yMd' />
+</GridComponent>
 ```
+
+### Custom Headers via Adaptor
+
+Extend the adaptor and override `beforeSend`; call `super.beforeSend` first, then set headers (e.g. `xhr.withCredentials = true; xhr.headers.set('Syncfusion', true)`). Read secrets from environment variables, never hardcode them.
+
+### Control Loading State
+
+Call `gridRef.current.showSpinner()` and `gridRef.current.hideSpinner()` to show or hide the indicator manually.
 
 ## Handling Data Source Changes
 
@@ -469,7 +402,7 @@ function App() {
       url: 'url',
       adaptor: new UrlAdaptor()
     });
-    gridRef.current.setProperties({ dataSource: newData });
+    gridRef.current.dataSource = newData;
   };
 
   return (
@@ -508,3 +441,50 @@ dataManager.executeQuery(
   new Query().where('CustomerID', 'equal', 'VINET')
 );
 ```
+
+## Redux Service Binding
+
+The Grid can bind to a Redux store through custom (observable) binding. Grid actions (sorting, filtering, paging, CRUD) are dispatched to Redux, reducers run them with `DataManager`, and the result is fed back to the Grid.
+
+1. Install: `npm install --save redux react-redux`.
+2. Create the store (`createStore(reducer)`) and wrap the app in `<Provider store={store}>`.
+3. Define action creators that carry `type`, `payload` (event args) and `gridQuery` (the Grid's query).
+4. In the reducer, run the query with `new DataManager(data).executeLocal(action.gridQuery)`, page it with `new Query().skip(...).take(...)`, and **return `{ result, count }`** — the Grid requires this shape.
+5. Dispatch from the Grid events:
+   - `dataStateChange` for `filtering`, `sorting`, `paging`, `refresh`.
+   - `dataSourceChanged` for CRUD (`save` with `action` `add`/`edit`, and `delete`).
+6. Obtain the query with `gridInstance.getDataModule().generateQuery(true)`.
+
+```tsx
+const dataStateChange = (args: DataStateChangeEventArgs) => {
+  const query = gridInstance.getDataModule().generateQuery(true);
+  if (args.action) {
+    if (args.action.requestType === 'filtering') dispatch(filterRow(args, query));
+    if (args.action.requestType === 'sorting') dispatch(sortRow(args, query));
+    if (['paging', 'refresh', 'delete'].includes(args.action.requestType)) dispatch(pageRow(args, query));
+  }
+};
+
+const dataSourceChanged = (state: DataSourceChangedEventArgs) => {
+  const query = gridInstance.getDataModule().generateQuery(true);
+  if (state.requestType === 'save') {
+    if (state.action === 'add') dispatch(addRow(state, query));
+    else if (state.action === 'edit') dispatch(updateRow(state, query));
+  }
+  if (state.requestType === 'delete') dispatch(deleteRow(state, query));
+};
+
+const actionCreator = (type: string) => (payload: any, gridQuery: any) => ({ type, payload, gridQuery });
+export const sortRow = actionCreator('Grid_Sorting');
+```
+
+```tsx
+// Reducer sketch (sorting case)
+case 'Grid_Sorting': {
+  const sorted = new DataManager([...initialState.data]).executeLocal(action.gridQuery);
+  const page = new DataManager(sorted).executeLocal(new Query().skip(action.payload.skip).take(action.payload.take));
+  return { data: { result: page, count: sorted.length } };
+}
+```
+
+For CRUD use `DataManager.insert`, `update('PrimaryKeyField', data)` and `remove('PrimaryKeyField', record)`, then re-run `gridQuery` and re-page. When a filter is active, return the filtered length as `count`.

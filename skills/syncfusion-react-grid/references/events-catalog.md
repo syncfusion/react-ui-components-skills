@@ -2,21 +2,24 @@
 
 ## Table of Contents
 - [Mandatory Rules](#mandatory-rules-for-inbuilt-api)
-- [All 85 Grid Events by Category](#all-85-grid-events-by-category)
+- [All 102 Grid Events by Category](#all-102-grid-events-by-category)
   - [Lifecycle Events (4)](#lifecycle-events-4)
   - [Action Events (3)](#action-events-3)
-  - [Row Events (10)](#row-events-10)
-  - [Cell Events (8)](#cell-events-8)
-  - [Edit & Batch Events (11)](#edit--batch-events-11)
-  - [Column Events (14)](#column-events-14)
+  - [Row Events (11)](#row-events-11)
+  - [Cell Events (9)](#cell-events-9)
+  - [Edit & Batch Events (7)](#edit--batch-events-7)
+  - [Column Events (13)](#column-events-13)
   - [Data State Events (4)](#data-state-events-4)
-  - [Export & Print Events (16)](#export--print-events-16)
-  - [Detail Row & Hierarchy (5)](#detail-row--hierarchy-5)
+  - [Export & Print Events (15)](#export--print-events-15)
+  - [Advanced Filter Events (4)](#advanced-filter-events)
+  - [Tool Panel Events (7)](#tool-panel-events)
+  - [AutoFill Events (1)](#autofill-events)
+  - [Detail Row & Hierarchy (6)](#detail-row--hierarchy-6)
   - [Menu & Toolbar Events (5)](#menu--toolbar-events-5)
   - [Copy/Paste Events (2)](#copypaste-events-2)
-  - [Scroll Events (2)](#scroll-events-2)
-  - [Dialog & Adaptive Events (2)](#dialog--adaptive-events-2)
-  - [Other Events (3)](#other-events-3)
+  - [Lazy Load Group Events (2)](#lazy-load-group-events-2)
+  - [Dialog & Adaptive Events (3)](#dialog--adaptive-events-3)
+  - [Other Events (6)](#other-events-6)
 - [requestType Full Catalog](#requesttype-full-catalog)
 - [Cancellation Patterns](#cancellation-patterns)
 - [Event Timing & Firing Order](#event-timing--firing-order)
@@ -55,7 +58,7 @@ Wrong event signatures cause silent failures or crashes.
 **Example 1:**
 
 ```tsx
-// actionBegin � intercept and mutate
+// actionBegin: intercept and mutate
 const actionBegin = (args) => {
   if (args.requestType === 'delete')
     args.cancel = !window.confirm(`Delete record ${args.data[0]?.OrderID}?`);
@@ -71,7 +74,7 @@ const actionBegin = (args) => {
   }
 };
 
-// actionComplete � react after action
+// actionComplete: react after action
 const actionComplete = async (args) => {
   if (args.requestType === 'save') {
     await apiService.syncRecord(args.data);
@@ -145,7 +148,7 @@ Know when events fire relative to action execution:
 
 ---
 
-## All 85 Grid Events by Category
+## All 102 Grid Events by Category
 
 ### Lifecycle Events (4)
 
@@ -186,7 +189,7 @@ Know when events fire relative to action execution:
 />
 ```
 
-### Row Events (10)
+### Row Events (11)
 
 | Event | Type | Cancellable | Use Case |
 |-------|------|------------|----------|
@@ -197,11 +200,12 @@ Know when events fire relative to action execution:
 | `rowDeselected` | `EmitType<RowDeselectEventArgs>` | ❌ | After deselection |
 | `recordClick` | `EmitType<RecordClickEventArgs>` | ❌ | Single row click |
 | `recordDoubleClick` | `EmitType<RecordDoubleClickEventArgs>` | ❌ | Double row click — common for edit trigger |
-| (Reserved) | | | |
-| (Reserved) | | | |
-| (Reserved) | | | |
+| `rowDragStartHelper` | `EmitType<RowDragEventArgs>` | ❌ | Before the row drag helper is created (`RowDD`) |
+| `rowDragStart` | `EmitType<RowDragEventArgs>` | ✅ | Row drag started (`RowDD`) |
+| `rowDrag` | `EmitType<RowDragEventArgs>` | ❌ | Row being dragged |
+| `rowDrop` | `EmitType<RowDragEventArgs>` | ✅ | Row dropped on the target |
 
-### Cell Events (8)
+### Cell Events (9)
 
 | Event | Type | Cancellable | Use Case |
 |-------|------|------------|----------|
@@ -213,8 +217,9 @@ Know when events fire relative to action execution:
 | `cellEdit` | `EmitType<CellEditArgs>` | ✅ | Cell entered edit mode (Batch only) — prevent editing primary key |
 | `cellSave` | `EmitType<CellSaveArgs>` | ❌ | Cell saved (Batch mode) |
 | `cellSaved` | `EmitType<CellSaveArgs>` | ❌ | After cell saved |
+| `cellFocus` | `EmitType<CellFocusEventArgs>` | ❌ | Cell receives focus (keyboard/click navigation) |
 
-### Edit & Batch Events (11)
+### Edit & Batch Events (7)
 
 | Event | Type | Cancellable | Use Case |
 |-------|------|------------|----------|
@@ -225,19 +230,14 @@ Know when events fire relative to action execution:
 | `beforeBatchAdd` | `EmitType<BeforeBatchAddArgs>` | ✅ | Before batch add — block adding conditionally |
 | `beforeBatchDelete` | `EmitType<BeforeBatchDeleteArgs>` | ✅ | Before batch delete — confirm deletion |
 | `beforeBatchSave` | `EmitType<BeforeBatchSaveArgs>` | ✅ | Before batch save — validate changes, cancel if invalid |
-| (Reserved) | | | |
-| (Reserved) | | | |
-| (Reserved) | | | |
-| (Reserved) | | | |
 
-### Column Events (14)
+### Column Events (13)
 
 | Event | Type | Cancellable | Use Case |
 |-------|------|------------|----------|
 | `columnDragStart` | `EmitType<ColumnDragEventArgs>` | ❌ | Column drag starts |
 | `columnDrag` | `EmitType<ColumnDragEventArgs>` | ❌ | Column dragging continuously |
 | `columnDrop` | `EmitType<ColumnDragEventArgs>` | ❌ | Column dropped on target |
-| `columnDataStateChange` | `EmitType<ColumnDataStateChangeEventArgs>` | ❌ | Column data state changed (sort/filter/group on this column) |
 | `columnDeselecting` | `EmitType<ColumnDeselectEventArgs>` | ✅ | Before column deselect |
 | `columnDeselected` | `EmitType<ColumnDeselectEventArgs>` | ❌ | After column deselected |
 | `columnSelecting` | `EmitType<ColumnSelectingEventArgs>` | ✅ | Before column select |
@@ -258,7 +258,7 @@ Know when events fire relative to action execution:
 | `dataSourceChanged` | `EmitType<DataSourceChangedEventArgs>` | ❌ | Data added/deleted/updated — invoke done() to render |
 | `beforeDataBound` | `EmitType<BeforeDataBoundArgs>` | ❌ | Before data binding — intercept before rendering rows |
 
-### Export & Print Events (16)
+### Export & Print Events (15)
 
 | Event | Type | Use Case |
 |-------|------|----------|
@@ -274,12 +274,35 @@ Know when events fire relative to action execution:
 | `pdfAggregateQueryCellInfo` | `EmitType<AggregateQueryCellInfoEventArgs>` | Before exporting aggregate cell to PDF |
 | `beforePrint` | `EmitType<PrintEventArgs>` | Before print action starts — customize print |
 | `printComplete` | `EmitType<PrintEventArgs>` | Print action completed |
-| `beforeCustomFilterOpen` | `EmitType<BeforeCustomFilterOpenEventArgs>` | Before custom filter dialog opens |
 | `exportDetailDataBound` | `EmitType<ExportDetailDataBoundEventArgs>` | Before exporting each detail grid |
 | `exportDetailTemplate` | `EmitType<ExportDetailTemplateEventArgs>` | Before exporting each detail template |
 | `exportGroupCaption` | `EmitType<ExportGroupCaptionEventArgs>` | Before exporting each group caption row — customize caption values |
 
-### Detail Row & Hierarchy (5)
+### Advanced Filter Events
+
+| Event | Type | Cancellable | Use Case |
+|-------|------|------------|----------|
+| `advancedFilterOpen` | `AdvancedFilterOpenEventArgs` | ❌ | Dialog opens — args expose dialog and Query Builder instances |
+| `advancedFilterClose` | `AdvancedFilterCloseEventArgs` | ✅ | Dialog closes — `args.cancel = true` keeps it open |
+| `advancedFilterBegin` | `AdvancedFilterBeginArgs` | ✅ | Before filter applied/cleared — `args.cancel = true` prevents it |
+| `advancedFilterComplete` | `AdvancedFilterCompleteEventArgs` | ❌ | After apply/clear, once data is bound |
+
+### Tool Panel Events
+
+| Event | Cancellable | Use Case |
+|-------|------------|----------|
+| `toolPanelOpen` / `toolPanelOpened` | ✅ / ❌ | Before / after a tool panel opens |
+| `toolPanelClose` / `toolPanelClosed` | ✅ / ❌ | Before / after a tool panel closes |
+| `toolPanelColumnDrop` / `toolPanelColumnDropped` | ✅ / ❌ | Before / after a column drop on the Columns panel zones is applied |
+| `toolPanelCreated` | ❌ | Body of a tool panel rendered for the first time |
+
+### AutoFill Events
+
+| Event | Cancellable | Use Case |
+|-------|------------|----------|
+| `beforeAutoFill` | ✅ | Before an AutoFill action (`enableAutoFill`) |
+
+### Detail Row & Hierarchy (6)
 
 | Event | Type | Cancellable | Use Case |
 |-------|------|------------|----------|
@@ -287,7 +310,8 @@ Know when events fire relative to action execution:
 | `detailCollapse` | `EmitType<DetailExpandCollapseArgs>` | ✅ | Before detail row collapses |
 | `detailDataBound` | `EmitType<DetailDataBoundEventArgs>` | ❌ | After detail row expands and data bound |
 | `beforeDetailTemplateDetach` | `EmitType<DetailTemplateDetachArgs>` | ❌ | Before detail template row removed from DOM — cleanup operations |
-| (Reserved) | | | |
+| `detailExpanded` | `EmitType<DetailExpandCollapseArgs>` | ❌ | After detail row expanded |
+| `detailCollapsed` | `EmitType<DetailExpandCollapseArgs>` | ❌ | After detail row collapsed |
 
 ### Menu & Toolbar Events (5)
 
@@ -306,24 +330,28 @@ Know when events fire relative to action execution:
 | `beforeCopy` | `EmitType<BeforeCopyEventArgs>` | ✅ | Before copy action — customize copied data |
 | `beforePaste` | `EmitType<BeforePasteEventArgs>` | ✅ | Before paste action — validate pasted data, cancel if invalid |
 
-### Scroll Events (2)
+### Lazy Load Group Events (2)
 
 | Event | Type | Use Case |
 |-------|------|----------|
 | `lazyLoadGroupCollapse` | `EmitType<LazyLoadArgs>` | Group collapsed in lazy load grouping |
 | `lazyLoadGroupExpand` | `EmitType<LazyLoadArgs>` | Group expanded in lazy load grouping |
 
-### Dialog & Adaptive Events (2)
+### Dialog & Adaptive Events (3)
 
 | Event | Type | Cancellable | Use Case |
 |-------|------|------------|----------|
 | `beforeOpenAdaptiveDialog` | `EmitType<AdaptiveDialogEventArgs>` | ✅ | Before adaptive filter/sort dialogs open |
 | `beforeOpenColumnChooser` | `EmitType<ColumnChooserEventArgs>` | ✅ | Before column chooser dialog opens |
+| `beforeCustomFilterOpen` | `EmitType<BeforeCustomFilterOpenEventArgs>` | ✅ | Before custom filter dialog opens |
 
-### Other Events (3)
+### Other Events (6)
 
 | Event | Type | Use Case |
 |-------|------|----------|
+| `findChange` | `EmitType<FindChangeEventArgs>` | Find query/match count changed (`Find` module) |
+| `findNavigate` | `EmitType<FindNavigateEventArgs>` | Active match moved by next/previous/`goToMatch` |
+| `beforeWebMcpToolExecute` | `EmitType<WebMcpToolExecuteEventArgs>` | Before a WebMCP tool runs (`enableWebMcp`) |
 | `keyPressed` | `EmitType<KeyboardEventArgs>` | Any keyboard key pressed inside grid |
 | `checkBoxChange` | `EmitType<CheckBoxChangeEventArgs>` | Checkbox state changed in checkbox selection column |
 | `headerCellInfo` | `EmitType<HeaderCellInfoEventArgs>` | For stacked header customization |
@@ -355,21 +383,25 @@ Know when events fire relative to action execution:
 | `'paging'` | Page changed | actionBegin, actionComplete |
 | `'refresh'` | Grid refreshed | actionBegin, actionComplete |
 | `'reorder'` | Column reordered | actionComplete |
+| `'rowdraganddrop'` | Row dropped (`RowDD`) | actionBegin, actionComplete |
+| `'pin-row'` / `'unpin-row'` | `pinRows()` / `unpinRows()` | actionBegin, actionComplete |
+| `'batchDelete'` / `'batchCancel'` | Batch delete / cancel | actionBegin, actionComplete |
+| `'columnstate'` | Column chooser visibility change | actionBegin, actionComplete |
 
 ### Export / Print
 
 | `requestType` | When | Available in |
 |---|---|---|
-| `'excel'` | Excel export | actionBegin |
-| `'pdfexport'` | PDF export | actionBegin |
-| `'csvexport'` | CSV export | actionBegin |
-| `'print'` | Print | actionBegin |
+| `'print'` | Print (`beforePrint` / `printComplete` args) | beforePrint, printComplete |
+
+Excel/PDF/CSV export do not raise `actionBegin`; use `beforeExcelExport`, `beforePdfExport` and their `*Complete` events.
 
 ### Scroll
 
 | `requestType` | When | Available in |
 |---|---|---|
 | `'virtualscroll'` | Virtual scroll chunk loaded | actionComplete |
+| `'dom-virtualscroll'` | DOM virtualization scroll | actionBegin, actionComplete |
 | `'infiniteScroll'` | Infinite scroll next block | actionComplete |
 
 ---

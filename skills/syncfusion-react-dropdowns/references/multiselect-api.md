@@ -157,6 +157,12 @@ This file is a focused extraction of the official Syncfusion React MultiSelect A
 - `sortOrder` (SortOrder)
   - Sort order for the data source. Options: `'None'` | `'Ascending'` | `'Descending'`. Default: `null`.
 
+- `summaryTagCount` (number)
+  - Threshold that triggers summary template display. When the number of selected items in `CheckBox` mode exceeds this value, the `summaryTagTemplate` is rendered instead of individual chips. Default: `0`.
+
+- `summaryTagTemplate` (string)
+  - Customizable string template for displaying selected items in the input field when the selected count exceeds `summaryTagCount`. Supports `${selectedCount}` and `${totalCount}` placeholder tokens. Only effective in `CheckBox` mode. Default: `'${selectedCount} items selected'`.
+
 - `text` (string | null)
   - Selects the list item matching the given display text value. Default: `null`.
 

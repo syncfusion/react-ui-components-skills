@@ -225,6 +225,34 @@ const detailCollapse = (args) => {
 </GridComponent>
 ```
 
+### Hide Expand Icon When No Child Records
+
+```tsx
+const rowDataBound = (args) => {
+  const children = new DataManager(childData).executeLocal(
+    new Query().where('EmployeeID', 'equal', args.data.EmployeeID, true));
+  if (children.length === 0) {
+    const cell = args.row.querySelector('td'); // first cell holds the icon
+    cell.innerHTML = ' ';
+    cell.className = 'e-customizedexpandcell';
+  }
+};
+<GridComponent childGrid={childGridOptions} rowDataBound={rowDataBound}>...</GridComponent>
+```
+
+### Change Expand/Collapse Icons
+
+Override the icon CSS (global stylesheet):
+
+```css
+.e-grid .e-icon-grightarrow::before { content: '\e7f9'; }
+.e-grid .e-icon-gdownarrow::before { content: '\e7d8'; }
+```
+
+### Child Grid Features
+
+Child grids are plain `GridModel` options (`allowPaging`, `allowSorting`, `allowFiltering`, `allowGrouping`, `toolbar`, `editSettings`, `aggregates`, `selectionSettings`, `pageSettings`...). Inject the matching modules (`Page`, `Sort`, `Filter`, `Group`, `Edit`, `Toolbar`, `Aggregate`) in the **parent** `<Inject>` alongside `DetailRow`. `detailExpand`/`detailCollapse` fire before the toggle and take `args.cancel` and `args.rowData` (type `DetailExpandCollapseArgs`); `detailExpanded`/`detailCollapsed` fire after. `grid.detailExpandAll()`/`detailCollapseAll()` are grid-level equivalents. `parentDetails` (on the child grid) exposes `parentRowData`, `parentKeyField`, `parentKeyFieldValue`.
+
 ## Master-Detail Structure
 
 ### Basic Hierarchy Setup
@@ -322,16 +350,17 @@ import React, { useRef } from 'react';
 function App() {
   const gridRef = useRef(null);
 
+  // DetailRow API: expand/collapse(target: row index | row element), expandAll(), collapseAll()
   const expandAllDetails = () => {
-    gridRef.current.detailRowModule.detailsExpand([0, 1, 2]);
+    gridRef.current.detailRowModule.expandAll();
   };
 
   const collapseAllDetails = () => {
-    gridRef.current.detailRowModule.detailsCollapse([0, 1, 2]);
+    gridRef.current.detailRowModule.collapseAll();
   };
 
   const expandRowDetail = (rowIndex) => {
-    gridRef.current.detailRowModule.detailsExpand([rowIndex]);
+    gridRef.current.detailRowModule.expand(rowIndex);
   };
 
   return (
@@ -359,11 +388,11 @@ const detailDataBound = (args) => {
 };
 
 const detailExpand = (args) => {
-  console.log('Expanding row:', args.rowIndex);
+  console.log('Expanding row:', args.rowData); // args: parentRow, detailRow, rowData, childGrid, childGridInstance, cancel, event
 };
 
 const detailCollapse = (args) => {
-  console.log('Collapsing row:', args.rowIndex);
+  console.log('Collapsing row:', args.rowData);
 };
 
 <GridComponent

@@ -94,3 +94,17 @@ export default function App() {
 ```
 
 The JavaScript version uses the same `schema` prop without TypeScript annotations. This loads the schema so the builder can continue editing the same form definition.
+
+Import a complete schema, including `properties`, `layout`, and `settings`, to continue editing the entire form. File upload is disabled by default; set `enableFileUploadImport` to `true` to enable it:
+
+```tsx
+<FormBuilderComponent enableFileUploadImport={true} schema={formSchema} />
+```
+
+The JavaScript version uses the same props:
+
+```jsx
+<FormBuilderComponent enableFileUploadImport={true} schema={formSchema} />
+```
+
+The import flow validates JSON and schema before applying the changes. Invalid input is rejected and the current form remains available. When importing page, matrix, or dynamic panel structures, preserve the complete layout and property references; see [Interactive Design Features](interactive-design-features.md) and [Matrix and Dynamic Panel](matrix-and-dynamic-panel.md).

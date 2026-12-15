@@ -76,6 +76,22 @@ The `customValidation` array contains one or more rule objects. Each rule can re
 
 The field is only valid when every custom rule passes.
 
+## Validation message settings
+
+Validation message settings apply to the form generally; they are independent of whether the layout uses wizard pages. Set `validationMode` to `"tooltip"` to show validation messages in tooltips and configure `tooltipPosition` with one of `TopLeft`, `TopCenter`, `TopRight`, `BottomLeft`, `BottomCenter`, `BottomRight`, `LeftTop`, `LeftCenter`, `LeftBottom`, `RightTop`, `RightCenter`, or `RightBottom`. For `"description"` mode, set `descriptionPosition` to `"top"` or `"bottom"` instead.
+
+```json
+{
+  "settings": {
+    "name": "Registration",
+    "validationMode": "tooltip",
+    "tooltipPosition": "TopCenter"
+  }
+}
+```
+
+These are form-wide display settings, not page properties. For field-level validation rules such as required values and length constraints.
+
 ## Behavior on submit and change
 
 The renderer runs validation in two ways:

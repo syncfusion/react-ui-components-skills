@@ -8,7 +8,7 @@ The Syncfusion React Data Grid provides flexible styling and appearance customiz
 - [Theme Packages](#theme-packages)
 - [Size Modes](#size-modes)
 - [Theme Customization](#theme-customization)
-- [Default CSS Override](#default-css-override)
+- [Default CSS Override](#default-css-override-css-variables)
 - [Common Patterns](#common-patterns)
 - [Quick Start](#quick-start)
 
@@ -19,7 +19,7 @@ The Syncfusion React Data Grid provides flexible styling and appearance customiz
 ### Install a Theme Package
 
 ```bash
-npm install @syncfusion/ej2-tailwidn3-theme
+npm install @syncfusion/ej2-tailwind3-theme
 ```
 
 ### Import Theme in Your App
@@ -95,7 +95,7 @@ The DataGrid components include a comprehensive collection of themes to match po
 - **Fluent 2** — Ideal for enterprise applications following Microsoft design
 - **Bootstrap 5.3** — Great for Bootstrap ecosystem integration
 - **Tailwind 3.4** — Recommended for utility-first workflows
-- **High Contrast** — Required for accessibility compliance (WCAG AA/AAA)
+- **High Contrast** — Designed for users who need maximum contrast
 
 ---
 
@@ -193,7 +193,6 @@ document.body.classList.add('e-bigger');
 | **Element Size** | Standard | Larger (increased padding/height) |
 | **Font Size** | Standard | Increased for better readability |
 | **Touch Targets** | Moderate | Larger for easier interaction |
-| **Row Height** | ~30-40px | ~48-56px |
 | **Column Headers** | Standard height | Increased height |
 | **Padding** | Compact | Spacious |
 
@@ -322,12 +321,11 @@ export default function App() {
   const handleThemeChange = () => {
     setIsDarkMode(!isDarkMode);
     if (!isDarkMode) {
-      document.body.classList.add('e-dark');
-      // Remove light theme and add dark theme
-      import('../node_modules/@syncfusion/ej2-tailwind3-dark-theme/styles/grid/index.css');
+      // Stylesheets are not unloaded once imported; for a reliable runtime switch,
+      // swap a <link> element's href between the light and dark theme CSS files
+      import('@syncfusion/ej2-tailwind3-dark-theme/styles/grid/index.css');
     } else {
-      document.body.classList.remove('e-dark');
-      import('../node_modules/@syncfusion/ej2-tailwind3-theme/styles/grid/index.css');
+      import('@syncfusion/ej2-tailwind3-theme/styles/grid/index.css');
     }
   };
 
@@ -348,32 +346,23 @@ export default function App() {
 }
 ```
 
-### Pattern 2: Responsive Design with Multiple Themes
+### Pattern 2: Size Mode by Screen Width
 
-Apply different themes based on screen size:
+Switch between normal and touch (`e-bigger`) size mode based on screen size:
 
 ```css
 @import "../node_modules/@syncfusion/ej2-bootstrap5.3-theme/styles/grid/index.css";
 ```
 
 ```jsx
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { GridComponent } from '@syncfusion/ej2-react-grids';
 
 export default function App() {
-  const [theme, setTheme] = useState('bootstrap');
-
   useEffect(() => {
     const handleResize = () => {
-      if (window.innerWidth < 768) {
-        // Mobile: Use touch mode and simpler theme
-        document.body.classList.add('e-bigger');
-        setTheme('touch-optimized');
-      } else {
-        // Desktop: Use normal mode
-        document.body.classList.remove('e-bigger');
-        setTheme('desktop');
-      }
+      // Narrow screens: touch (bigger) size mode; otherwise normal mode
+      document.body.classList.toggle('e-bigger', window.innerWidth < 768);
     };
 
     window.addEventListener('resize', handleResize);
@@ -419,7 +408,8 @@ import './brand-theme.css';
 Implement high contrast theme for accessibility compliance:
 
 ```jsx
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { GridComponent } from '@syncfusion/ej2-react-grids';
 import '@syncfusion/ej2-material3-theme/styles/material3.css';
 
 export default function App() {
@@ -427,10 +417,8 @@ export default function App() {
 
   useEffect(() => {
     if (highContrast) {
-      document.body.classList.add('e-highcontrast');
+      // Theme stylesheets are global: loading both makes the later one win
       import('@syncfusion/ej2-highcontrast-theme/styles/highcontrast.css');
-    } else {
-      document.body.classList.remove('e-highcontrast');
     }
   }, [highContrast]);
 

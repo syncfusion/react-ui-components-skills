@@ -38,6 +38,9 @@ Use the Syncfusion React Grid when you need to:
 - **Optimize performance** when rendering thousands of records
 - **Persist grid state** for user preferences and configuration
 - **Provide responsive data views** for different screen sizes
+- **Add spreadsheet-style formulas** to cells
+- **Show a tool panel or status bar** for column, filter, edit and summary tooling
+- **Find text without filtering** and **flash cells when values change** in real-time views
 
 ## Component Overview
 
@@ -50,7 +53,7 @@ The Grid component provides:
 - **Searching**: Global search across columns
 - **Grouping**: Group data by columns with aggregates and lazy loading
 - **Selection**: Row, cell, and column selection with checkbox support
-- **Editing**: Inline, Batch, and Dialog modes with validation and templates
+- **Editing**: Inline (`Normal`), `Batch`, and `Dialog` modes with validation and templates
 - **Aggregates**: Sum, Average, Count, Min, Max with footer, group, and caption display
 - **Exporting**: Excel and PDF export with templates and server-side support
 - **Scrolling**: Standard, Virtual, and Infinite scrolling modes
@@ -59,10 +62,14 @@ The Grid component provides:
 - **Performance**: Optimized rendering for large datasets
 - **Responsive Design**: Adaptive layouts for different screen sizes
 - **Module System**: Feature-based modules to reduce bundle size
+- **Formula Cells**: Spreadsheet-style formulas with built-in and custom functions
+- **Tool Panel & Status Bar**: Side-bar column/filter/edit tooling and live row-count/aggregate panels
+- **Find & Highlight Changes**: Non-filtering text find with navigation, and flashing of changed cells
+- **Advanced Filter**: Query Builder dialog for nested AND/OR conditions
 
 ## Mandatory Rules for Inbuilt API
 
-**CRITICAL**: Follow these rules when using Grid's inbuilt API (137+ methods, 65+ events, 95+ properties):
+**CRITICAL**: Follow these rules when using Grid's inbuilt API (250+ public methods, 102 events, 100+ properties):
 
 ### Rule 1: Module Injection Required for Feature Methods
 Methods only work if their module is injected. No error thrown if module missing.
@@ -73,6 +80,33 @@ Methods only work if their module is injected. No error thrown if module missing
 | `sortColumn()` | `Sort` | `<Inject services={[Sort]} />` |
 | `filterByColumn()` | `Filter` | `<Inject services={[Filter]} />` |
 | `addRecord()`, `deleteRecord()` | `Edit` | `<Inject services={[Edit]} />` |
+| `find()`, `findNext()`, `goToMatch()` | `Find` (+ `Toolbar`) | `<Inject services={[Toolbar, Find]} />` |
+| `flashCells()` | `Highlight` | `<Inject services={[Highlight]} />` |
+| `addFormula()`, `refreshFormulas()` | `Formula` | `<Inject services={[Formula]} />` |
+| `applyAdvancedFilter()` | `AdvancedFilter` (+ `Toolbar`) | `<Inject services={[Toolbar, AdvancedFilter]} />` |
+| Column `commands`, `commandClick` | `CommandColumn` (+ `Edit`) | `<Inject services={[CommandColumn, Edit]} />` |
+| Column `foreignKeyField` | `ForeignKey` | `<Inject services={[ForeignKey]} />` |
+| `groupSettings.enableLazyLoading` | `Group` + `LazyLoadGroup` | `<Inject services={[Group, LazyLoadGroup]} />` |
+| `selectRow()`, `getSelectedRecords()`, checkbox/cell selection | `Selection` | `<Inject services={[Selection]} />` |
+| `search()` | `Search` (+ `Toolbar` for the Search item) | `<Inject services={[Toolbar, Search]} />` |
+| `groupColumn()`, `groupExpandAll()` | `Group` | `<Inject services={[Group]} />` |
+| `excelExport()`, `csvExport()` | `ExcelExport` | `<Inject services={[ExcelExport]} />` |
+| `pdfExport()` | `PdfExport` | `<Inject services={[PdfExport]} />` |
+| `print()` | `Print` | `<Inject services={[Print]} />` |
+| `copy()` | `Clipboard` | `<Inject services={[Clipboard]} />` |
+| `openColumnChooser()`, `showColumnChooser` | `ColumnChooser` (+ `Toolbar`) | `<Inject services={[Toolbar, ColumnChooser]} />` |
+| `showColumnMenu` | `ColumnMenu` | `<Inject services={[ColumnMenu]} />` |
+| `contextMenuItems` | `ContextMenu` | `<Inject services={[ContextMenu]} />` |
+| `allowReordering` / `allowResizing` | `Reorder` / `Resize` | `<Inject services={[Reorder, Resize]} />` |
+| `allowRowDragAndDrop`, `reorderRows()` | `RowDD` (+ `Selection`) | `<Inject services={[RowDD, Selection]} />` |
+| `detailTemplate`, `childGrid`, `detailExpandAll()` | `DetailRow` | `<Inject services={[DetailRow]} />` |
+| `aggregates` | `Aggregate` | `<Inject services={[Aggregate]} />` |
+| `frozenColumns`, `frozenRows`, column `freeze` | `Freeze` | `<Inject services={[Freeze]} />` |
+| `enableVirtualization` | `VirtualScroll` | `<Inject services={[VirtualScroll]} />` |
+| `enableInfiniteScrolling` | `InfiniteScroll` | `<Inject services={[InfiniteScroll]} />` |
+| `enableDomVirtualization` | `DomVirtualization` | `<Inject services={[DomVirtualization]} />` |
+| `enableToolPanel`, `openToolPanel()` | `SideBar` (+ panel modules) | `<Inject services={[SideBar, ColumnChooser, Filter, Edit]} />` |
+| `enableStatusBar`, `getStatusPanel()` | `StatusBar` | `<Inject services={[StatusBar]} />` |
 
 ### Rule 2: Properties vs Methods - Know the Difference
 - **Properties**: Set via JSX props (`<GridComponent allowPaging={true} />`)
@@ -104,14 +138,17 @@ Methods only work if their module is injected. No error thrown if module missing
 - Remote data with DataManager
 - Loading indicators (Spinner, Shimmer)
 - Data source configuration
+- Redux store binding (custom binding with `dataStateChange` / `dataSourceChanged`)
 
 ### Column Configuration
 📄 **Read:** [references/columns.md](references/columns.md)
 - Column definition and properties
 - Column types (string, number, date, boolean, checkbox)
+- Row-number column (`type='rownumber'`), see [references/row.md](references/row.md)
 - Column width and auto-fit
 - Column templates and custom rendering
 - Column features (spanning, reordering, resizing, freezing)
+- Foreign key column scenarios (remote data, edit/filter templates, aggregates), column menu/chooser customization
 
 ### Aggregation & Summaries
 📄 **Read:** [references/aggregates.md](references/aggregates.md)
@@ -144,6 +181,7 @@ Methods only work if their module is injected. No error thrown if module missing
 **Choose your type:**
 - 📄 Read [references/filter-types.md](references/filter-types.md) — All 3 filter types: FilterBar (inline text), Menu (operators), Excel (checkboxes)
 - 📄 Read [references/filter-operators.md](references/filter-operators.md) — All 21+ operators, syntax, wildcards, AND/OR logic
+- 📄 Read [references/filter-types.md](references/filter-types.md#4-advanced-filter) — Advanced filter: `allowAdvancedFiltering`, Query Builder dialog, initial rule, methods and events
 
 ### Searching
 
@@ -160,6 +198,7 @@ Methods only work if their module is injected. No error thrown if module missing
 - Caption templates
 - Group footer aggregates
 - Lazy-load grouping for performance
+- Expand and collapse all groups at runtime (`groupExpandAll()`, `groupCollapseAll()`); no level-based expansion in 35.2.17
 
 ### Selection
 📄 **Read:** [references/selection.md](references/selection.md)
@@ -210,8 +249,10 @@ Methods only work if their module is injected. No error thrown if module missing
 - Standard scrolling
 - Virtual scrolling (performance optimization)
 - Infinite scrolling
+- DOM virtualization (`enableDomVirtualization`, see [references/dom-virtualization.md](references/dom-virtualization.md))
 - Scrollbar customization
 - Height and width configuration
+- Viewport row model (`domVirtualizationSettings.rowBuffer`, server-side operations)
 
 > ⚠️ `height` is required — scroll is silently disabled without it. Do NOT combine with `allowPaging` in virtual scrolling and infinite scrolling.
 
@@ -237,6 +278,51 @@ Methods only work if their module is injected. No error thrown if module missing
 - Toolbar icons and events
 - Edit toolbar integration
 - Toolbar item templates
+
+### Tool Panel & Status Bar
+📄 **Read:** [references/tool-panel.md](references/tool-panel.md)
+- `enableToolPanel` with Columns, Filters, Edit and Custom panels
+- `toolPanelSettings`: position, width, `Push`/`Over`
+- Modules: `SideBar` plus the modules of each panel
+
+📄 **Read:** [references/status-bar.md](references/status-bar.md)
+- `enableStatusBar` and `statusBarSettings.items`
+- Row-count, selected-row and selected-cell-aggregate panels
+- Value formatting, custom panels, `getStatusPanel`
+
+### Formula Cells
+📄 **Read:** [references/formula.md](references/formula.md)
+- `allowFormula` columns and `formulaSettings`
+- Syntax, ranges, operators, built-in functions, error codes
+- Custom functions, `addFormula` / `removeFormula` / `refreshFormulas`
+- Formula editor behavior
+
+> ⚠️ Inject the `Formula` module; the data source must contain the formula text.
+
+### Find & Highlight Changes
+📄 **Read:** [references/find-and-highlight.md](references/find-and-highlight.md)
+- `Find` toolbar item with next/previous navigation
+- `findSettings` and `find`, `findNext`, `goToMatch`, `clearFind`
+- Difference from Search (Find never filters rows)
+
+📄 **Read:** [references/highlight-changes.md](references/highlight-changes.md)
+- `enableHighlightOnDataChange` and `highlightSettings`
+- `flashCells` and CSS variables for appearance
+
+> ⚠️ Highlight changes needs an `isPrimaryKey` column.
+
+### Updating Data from Code
+📄 **Read:** [references/updating-data.md](references/updating-data.md)
+- `setCellValue` / `setCellValueAsync`, `setRowData` / `setRowDataAsync`
+- `addRecordAsync`, `updateRowAsync`, `deleteRecordAsync`
+- High-frequency update guidance
+
+### How-To Recipes
+📄 **Read:** [references/how-to-recipes.md](references/how-to-recipes.md)
+- Empty record template
+- Enable/disable the grid, resize by container
+- Preventing re-renders on React state change (class and hooks)
+- Custom helper inside a column template
 
 ### Context Menu
 📄 **Read:** [references/context-menu.md](references/context-menu.md)
@@ -317,7 +403,7 @@ Methods only work if their module is injected. No error thrown if module missing
 ### Module System & Architecture
 📄 **Read:** [references/modules.md](references/modules.md)
 - Grid module architecture and feature-based modules
-- 30+ available modules and their dependencies
+- 35+ available modules and their dependencies
 - Module injection patterns
 - Feature-module mapping
 - Bundle optimization and lazy loading
@@ -400,7 +486,7 @@ Methods only work if their module is injected. No error thrown if module missing
 ### Programmatic Control (Methods)
  
 📄 **Read:** [references/programmatic-api.md](references/programmatic-api.md)
-- All 137+ Grid methods by category (data, row, column, sort, filter, group, page, edit, export)
+- All public Grid methods (250+) by category (data, row, column, sort, filter, group, page, edit, export)
 - Method signatures and parameters
 - Return values and usage patterns
 - Module requirements per method
@@ -408,7 +494,7 @@ Methods only work if their module is injected. No error thrown if module missing
 ### Event Communication (Events)
  
 📄 **Read:** [references/events-catalog.md](references/events-catalog.md)
-- All 65+ Grid events with timing and use cases
+- All 102 Grid events with timing and use cases
 - Wire `actionBegin` to **cancel** or **mutate before** an action (`args.cancel = true`, `args.data.field = value`)
 - Wire `actionComplete` to **react after** (API call, toast, refresh, toolbar restore)
 - Must wire `actionFailure` for error handling
@@ -438,10 +524,9 @@ Methods only work if their module is injected. No error thrown if module missing
 
 ```tsx
 import { ColumnDirective, ColumnsDirective, GridComponent, Inject, Page, Sort, Filter } from '@syncfusion/ej2-react-grids';
-import React from 'react';
+import React, { useRef } from 'react';
 import '../styles/App.css';
 
-const gridRef = useRef<GridComponent | null>(null);
 // Sample data
 const data = [
   {
@@ -459,6 +544,7 @@ const data = [
 ];
 
 function App() {
+  const gridRef = useRef<GridComponent | null>(null);
   return (
     <GridComponent
       ref={gridRef}

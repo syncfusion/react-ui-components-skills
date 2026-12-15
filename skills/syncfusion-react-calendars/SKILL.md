@@ -272,6 +272,13 @@ When the user needs help with DatePicker, guide them to the appropriate referenc
 - Color contrast and visual accessibility
 - Mobile device support
 
+#### Search Navigation
+📄 **Read:** [references/datepicker-search-navigation.md](references/datepicker-search-navigation.md)
+- `enableSearchNavigation` to open the popup and navigate to a typed date
+- `searchNavigationDelay` debounce (0 to 5000 ms, default 200)
+- `searchNavigating` (cancellable) and `searchNavigated` events
+- Parsing rules, out-of-range boundaries, Enter, Escape and Down Arrow behaviour
+
 #### Date Masking & Advanced Validation
 📄 **Read:** [references/date-masking-and-strict-mode.md](references/datepicker-date-masking-and-strict-mode.md)
 - `enableMask` property for structured segment-by-segment date input
@@ -933,6 +940,7 @@ The Syncfusion React **DateTimePickerComponent** combines date and time selectio
 - 📄 Read: [references/styling-and-customization.md](references/datetimepicker-styling-and-customization.md) — themes and cssClass usage
 - 📄 Read: [references/advanced-features.md](references/datetimepicker-advanced-features.md) — masked input, strict mode, calendar modes, timezone handling
 - 📄 Read: [references/accessibility.md](references/datetimepicker-accessibility.md) — keyboard and ARIA guidance
+- 📄 Read: [references/datetimepicker-search-navigation.md](references/datetimepicker-search-navigation.md) — type a date and time to navigate the calendar, `enableSearchNavigation`, `searchNavigating` and `searchNavigated` events
 
 ### Quick Start (React + TypeScript)
 

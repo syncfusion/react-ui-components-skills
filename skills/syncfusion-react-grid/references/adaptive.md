@@ -26,13 +26,21 @@ import { GridComponent, ColumnsDirective, ColumnDirective, Inject, Filter, Sort,
 </div>
 ```
 
+Adaptive dialogs also cover column chooser (and column menu, Horizontal mode only). To render dialogs inside a container instead of full screen, set `adaptiveDlgTarget` in `load`:
+
+```tsx
+const load = () => {
+  grid.adaptiveDlgTarget = document.getElementsByClassName('e-mobile-content')[0] as HTMLElement;
+};
+```
+
 ## Vertical Row Rendering
 
 Set `rowRenderingMode="Vertical"` to display rows vertically (default is Horizontal). Requires `enableAdaptiveUI={true}`.
 
 Supported Features: Paging, Sorting, Filtering, Selection, Dialog Editing, Aggregates, Infinite Scroll, Toolbar
 
-Note: Column Menu only works in Horizontal mode.
+Note: Column Menu (grouping, sorting, autofit, filter, column chooser) only works in Horizontal mode. In Vertical mode the toolbar shows Add/Edit/Delete/Search/Filter/Sort/`toolbarTemplate` when the feature is enabled, and ColumnChooser, Print, PdfExport, ExcelExport, CsvExport move into a three-dot overflow icon. Paging includes a page-size dropdown.
 
 ```tsx
 import { GridComponent, ColumnsDirective, ColumnDirective, Inject, Filter, Sort, Edit, Toolbar, Page } from '@syncfusion/ej2-react-grids';
@@ -60,6 +68,7 @@ import { GridComponent, ColumnsDirective, ColumnDirective, Inject, Filter, Sort,
 Use `adaptiveUIMode` property:
 - `'Both'` (default): Render on mobile and desktop
 - `'Mobile'`: Render only on mobile screens
+- `'Desktop'`: Render only on desktop screens
 
 ```tsx
 <GridComponent 

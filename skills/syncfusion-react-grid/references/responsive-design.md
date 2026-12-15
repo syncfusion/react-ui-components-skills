@@ -39,20 +39,7 @@ import { GridComponent, ColumnsDirective, ColumnDirective, Inject, Filter, Sort,
 </GridComponent>
 ```
 
-### Adaptive Dialog vs Inline
-
-```tsx
-<GridComponent
-  dataSource={data}
-  enableAdaptiveUI={true}
-  editSettings={{
-    mode: 'Dialog',  // Dialogs become full-screen on mobile
-    allowEditing: true
-  }}
->
-  {/* Automatically adapts dialogs */}
-</GridComponent>
-```
+`adaptiveUIMode` is `'Both'` (default), `'Mobile'` or `'Desktop'`. Adaptive editing requires `editSettings.mode: 'Dialog'`. See [adaptive.md](adaptive.md).
 
 ### Vertical Row Rendering
 
@@ -195,23 +182,23 @@ function GridWithResponsiveColumns() {
       <ColumnsDirective>
         <ColumnDirective 
           field='OrderID' 
-          visible ={!visibleColumns.includes('OrderID')} 
+          visible={visibleColumns.includes('OrderID')}
         />
         <ColumnDirective 
           field='CustomerID' 
-          visible ={!visibleColumns.includes('CustomerID')} 
+          visible={visibleColumns.includes('CustomerID')}
         />
         <ColumnDirective 
           field='OrderDate' 
-          visible ={!visibleColumns.includes('OrderDate')} 
+          visible={visibleColumns.includes('OrderDate')}
         />
         <ColumnDirective 
           field='Freight' 
-          visible ={!visibleColumns.includes('Freight')} 
+          visible={visibleColumns.includes('Freight')}
         />
         <ColumnDirective 
           field='Status' 
-          visible ={!visibleColumns.includes('Status')} 
+          visible={visibleColumns.includes('Status')}
         />
       </ColumnsDirective>
     </GridComponent>
@@ -225,7 +212,8 @@ function GridWithResponsiveColumns() {
 <GridComponent
   dataSource={data}
   enableAdaptiveUI={true}
-  toolbar={['ColumnChooser']}  // Users can select visible columns
+  showColumnChooser={true}
+  toolbar={['ColumnChooser']}  // Users can select visible columns (inject Toolbar and ColumnChooser)
 >
   <ColumnsDirective>
     <ColumnDirective field='OrderID' headerText='Order ID' width='100' />
@@ -249,7 +237,7 @@ function GridWithResponsiveColumns() {
   selectionSettings={{ type: 'Multiple', mode: 'Row' }}
 >
   <ColumnsDirective>
-    <ColumnDirective type='checkbox' width='60' />  {/* Easy touch target */}
+    <ColumnDirective type='checkBox' width='60' />  {/* Easy touch target */}
     <ColumnDirective field='OrderID' headerText='Order ID' width='100' />
     <ColumnDirective field='CustomerID' headerText='Customer' width='100' />
   </ColumnsDirective>
@@ -323,6 +311,7 @@ function GridWithLongPress() {
       onTouchStart={handleMouseDown}
       onTouchEnd={handleMouseUp}
     >
+      {/* needs the ContextMenu module injected; the grid also opens the menu on touch long-press */}
       <GridComponent dataSource={data} contextMenuItems={['Copy', 'Edit', 'Delete']}>
         {/* columns */}
       </GridComponent>
@@ -433,14 +422,14 @@ function ResponsiveOrderGrid() {
         allowPaging={true}
         allowSorting={true}
         allowFiltering={true}
-        editSettings={{ mode: isMobile ? 'Dialog' : 'Inline' }}
+        editSettings={{ mode: isMobile ? 'Dialog' : 'Normal' }}
         toolbar={['Add', 'Edit', 'Delete', 'Update', 'Cancel', 'Search']}
         pageSettings={{ pageSize: isMobile ? 10 : 12 }}
         height={isMobile ? '100vh' : '600px'}
       >
         <ColumnsDirective>
           <ColumnDirective 
-            type='checkbox' 
+            type='checkBox' 
             width={isMobile ? '40' : '60'} 
           />
           <ColumnDirective 
@@ -543,7 +532,7 @@ const responsiveStyles = `
 
 ## Best Practices
 
-1. **Always enable adaptive UI** for mobile experience
+1. **Enable adaptive UI** (`enableAdaptiveUI`) for mobile experience
 2. **Test on real devices** (not just browser emulation)
 3. **Use touch-friendly dimensions** (min 48x48px)
 4. **Set explicit column widths** for narrow screens

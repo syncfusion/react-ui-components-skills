@@ -35,6 +35,10 @@ import { GridComponent, ColumnsDirective, ColumnDirective, Inject, Page } from '
 
 The `Page` module must be injected for paging to work. Without it, the pager will not render.
 
+### Paging Without a Total Record Count
+
+The pager (page numbers and the last-page control) needs `pageSettings.totalRecordsCount`, which the server returns as `count`. There is no count-less option for paging in 35.2.17. For a server that cannot return a total, use infinite scrolling with `infiniteScrollSettings.enableCountLessMode: true` instead (see [scrolling](scrolling.md)).
+
 ```tsx
 // ❌ This won't work
 <GridComponent dataSource={data} allowPaging={true}>
@@ -55,10 +59,10 @@ The `Page` module must be injected for paging to work. Without it, the pager wil
 ```tsx
 const pageSettings = {
   pageSize: 12,        // Records per page (default: 12)
-  pageCount: 5,        // Pages to display in pager
+  pageCount: 5,        // Numeric buttons shown in pager (default: 8)
   currentPage: 1,      // Currently active page
-  pageSizes: [10, 20, 30, 40], // Page size options
-  enableQueryString: true  // Include page in URL
+  pageSizes: [10, 20, 30, 40], // true or an array shows the page-size dropdown (default: false)
+  enableQueryString: true  // Append page to URL query string (default: false)
 };
 
 <GridComponent dataSource={data} pageSettings={pageSettings} allowPaging={true}>
@@ -142,10 +146,10 @@ export default GridWithServerPaging;
 
 ### Server Endpoint Expectations
 
-The server should accept these parameters and return paginated results:
+With `UrlAdaptor` the grid POSTs a JSON body containing `skip`, `take` and `requiresCounts` (`ODataAdaptor` uses `$skip`/`$top`/`$inlinecount`). The server returns the page of records plus the total count:
 
 ```
-GET /api/orders?$skip=0&$take=20
+POST /api/orders   { "skip": 0, "take": 20, "requiresCounts": true, ... }
 
 Response:
 {
@@ -161,7 +165,9 @@ Response:
 
 ```tsx
 const onActionComplete = (args) => {
-  console.log('Current page:', args.currentPage);
+  if (args.requestType === 'paging') {
+    console.log('Current page:', args.currentPage);
+  }
 };
 
 const onActionBegin = (args) => {
@@ -191,7 +197,7 @@ function GridWithPageNavigation() {
   const gridRef = useRef(null);
 
   const goToPage = (pageNumber) => {
-    gridRef.current.pageSettings.currentPage = pageNumber;
+    gridRef.current.goToPage(pageNumber); // goToPageAsync(n) returns a Promise
   };
 
   const goToFirstPage = () => {
@@ -231,12 +237,6 @@ function GridWithPageNavigation() {
 
 export default GridWithPageNavigation;
 ```
-};
-
-<GridComponent dataSource={data} pageSettings={pageSettings} allowPaging={true}>
-  {/* columns */}
-</GridComponent>
-```
 
 ## Pager Customization
 
@@ -254,34 +254,22 @@ const pagerTemplate = () => {
   );
 };
 
-<GridComponent pagerTemplate={pagerTemplate}>
+<GridComponent dataSource={data} allowPaging={true} pagerTemplate={pagerTemplate}>
   {/* columns */}
 </GridComponent>
 ```
 
 ### Hide Pager
 
-```tsx
-<GridComponent allowPaging={true} showPagerContainer={false}>
-  {/* columns */}
-</GridComponent>
-```
+There is no `showPagerContainer` property. Set `allowPaging={false}`, or hide the pager with CSS (`.e-grid .e-gridpager { display: none; }`) while keeping paging active.
 
 ### Pager Style Customization
 
-```tsx
-<GridComponent dataSource={data} allowPaging={true}>
-  {/* columns */}
-  <style>{`
-    .e-gridpager {
-      background-color: #f5f5f5;
-    }
-    .e-pagercontainer .e-pageritem.e-active {
-      background-color: #007bff;
-      color: white;
-    }
-  `}</style>
-</GridComponent>
+Put CSS in a stylesheet (not inside `GridComponent`):
+
+```css
+.e-grid .e-gridpager { background-color: #f5f5f5; }
+.e-grid .e-pager .e-currentitem { background-color: #007bff; color: white; }
 ```
 
 ## Page Events
@@ -290,11 +278,12 @@ const pagerTemplate = () => {
 
 ```tsx
 const onActionComplete = (args) => {
-  console.log('Page changed to:', args.currentPage);
-  console.log('Page size:', args.pageSize);
+  if (args.requestType === 'paging') {
+    console.log('Page changed to:', args.currentPage);
+  }
 };
 
-<GridComponent dataSource={data} actionComplete={onActionComplete}>
+<GridComponent dataSource={data} allowPaging={true} actionComplete={onActionComplete}>
   {/* columns */}
   <Inject services={[Page]} />
 </GridComponent>
@@ -309,6 +298,7 @@ import React, { useRef } from 'react';
 
 function App() {
   const gridRef = useRef(null);
+  const inputRef = useRef(null);
 
   const goToPage = (pageNumber) => {
     gridRef.current.goToPage(pageNumber);
@@ -316,8 +306,8 @@ function App() {
 
   return (
     <div>
-      <input type='number' id='pageInput' />
-      <button onClick={() => goToPage(parseInt(pageInput.value))}>Go</button>
+      <input type='number' ref={inputRef} />
+      <button onClick={() => goToPage(parseInt(inputRef.current.value, 10))}>Go</button>
 
       <GridComponent ref={gridRef} dataSource={data} allowPaging={true}>
         {/* columns */}
@@ -338,7 +328,7 @@ const getCurrentPageInfo = () => {
   return {
     currentPage: pageSettings.currentPage,
     pageSize: pageSettings.pageSize,
-    totalRecords: gridRef.current.getCurrentViewRecords().length
+    totalRecords: gridRef.current.totalRecordsCount
   };
 };
 ```
@@ -363,15 +353,4 @@ const pageSettings = {
 
 ### Server-Side Paging
 
-For large datasets, implement server-side paging:
-
-```tsx
-const handlePageChange = (args) => {
-  // Send request to server with page number and size
-  fetch(`/api/orders?page=${args.currentPage}&pageSize=${args.pageSize}`)
-    .then(response => response.json())
-    .then(data => {
-      gridRef.current.setProperties({ dataSource: data });
-    });
-};
-```
+With a remote `DataManager` the grid requests each page automatically; no manual `fetch` or `setProperties` is needed. For custom binding without an adaptor, bind `dataSource={{ result, count }}` and handle the `dataStateChange` event.

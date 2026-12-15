@@ -12,11 +12,13 @@ The panel has **Fields** and **Templates** tabs. The Templates tab is available 
 
 ### Advanced
 
-`checkboxGroup`, `dateTime`, `time`, `dateRange`, `switch`, `rating`, `splitButton`, `rangeSlider`, `signature`, `imageEditor`, `fileUpload`, `colorPicker`, `richTextEditor`, and `dataGrid`.
+`checkboxGroup`, `dateTime`, `time`, `dateRange`, `switch`, `rating`, `splitButton`, `rangeSlider`, `signature`, `imageEditor`, `fileUpload`, `colorPicker`, `richTextEditor`, `dataGrid`, `matrix`, and `dynamicPanel`.
+
+The Matrix component is configured as a field. Dynamic Panel is a repeatable field group: its definitions are in `properties`, while its layout node contains the child field references. See [Matrix and Dynamic Panel](matrix-and-dynamic-panel.md) for schema examples.
 
 ### Layout
 
-`message`, `panel`, `table`, `tabs`, `card`, and `staticHtml`. Layout components are stored in the schema `layout[]` array rather than in `properties`.
+`message`, `panel`, `table`, `tabs`, `card`, and `staticHtml`. Layout components are stored in the schema `layout[]` array rather than in `properties`. Wizard pages are added with the design toolbar and represented by `page` nodes in `layout`; see [Interactive Design Features](interactive-design-features.md).
 
 ## Templates tab
 

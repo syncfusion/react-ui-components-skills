@@ -12,6 +12,7 @@ Master file system operations: create folders, upload files, delete items, renam
 6. [Delete Operations](#delete-operations)
 7. [Rename Operations](#rename-operations)
 8. [Create Folder](#create-folder)
+9. [Move Command (Move Dialog)](#move-command-move-dialog)
 
 ## API Methods Quick Reference
 
@@ -465,6 +466,65 @@ public IActionResult FileOperations([FromBody] FileManagerDirectoryContent args)
   }
 }
 ```
+
+## Move Command (Move Dialog)
+
+The **Move** command relocates the selected files and folders to a destination folder chosen in a **Move** dialog, so you do not have to navigate to the destination as with Cut and Paste. It works on files, folders and multiple selections, from the toolbar and the context menu.
+
+**Flow:** select items → choose **Move** (toolbar or context menu) → pick the destination folder in the dialog → click **Move**.
+
+**Dialog rules:**
+- The **Move** button is unavailable when the destination is invalid: the item itself, one of its sub folders, or the folder that already contains it.
+- If the destination has an item with the same name, a duplicate-name prompt appears: choose **Move and rename** or skip.
+- If the dialog has no folders to show, it displays "No folders available".
+
+**Configuration:** `Move` is in the default toolbar and the default file/folder context menu. Add or remove `'Move'` in `toolbarSettings.items`, `contextMenuSettings.file` and `contextMenuSettings.folder`.
+
+```tsx
+import { FileManagerComponent, Inject, NavigationPane, DetailsView, Toolbar } from '@syncfusion/ej2-react-filemanager';
+
+const toolbarSettings = {
+  items: ['NewFolder', 'Upload', 'Cut', 'Copy', 'Paste', 'Move', 'Delete', 'Download', 'Rename', 'SortBy', 'Refresh', 'Selection', 'View', 'Details']
+};
+const contextMenuSettings = {
+  file: ['Open', '|', 'Cut', 'Copy', 'Move', '|', 'Delete', 'Download', 'Rename', '|', 'Details'],
+  folder: ['Open', '|', 'Cut', 'Copy', 'Paste', 'Move', '|', 'Delete', 'Rename', 'Download', '|', 'Details']
+};
+
+function App() {
+  const onBeforeMove = (args: any) => {
+    // args.cancel = true; // prevents the move
+    console.log(args.itemData, args.path, args.targetPath, args.isCopy);
+  };
+  const onMove = (args: any) => {
+    console.log('Move response received', args.itemData);
+  };
+  return (
+    <FileManagerComponent
+      ajaxSettings={{ url: 'url', getImageUrl: 'url', uploadUrl: 'url', downloadUrl: 'url' }}
+      toolbarSettings={toolbarSettings}
+      contextMenuSettings={contextMenuSettings}
+      beforeMove={onBeforeMove}
+      move={onMove}
+    >
+      <Inject services={[NavigationPane, DetailsView, Toolbar]} />
+    </FileManagerComponent>
+  );
+}
+```
+
+**Events:** `beforeMove` fires before the move starts (set `args.cancel = true` to prevent it); `move` fires after the server responds to the move request (also when the server reports same-name items, before the duplicate-name prompt). Both also fire for Cut/Copy and Paste and for drag and drop (`isCopy` is `true` for Copy), so a handler cannot tell the Move dialog from Cut and Paste.
+
+| Argument | Description |
+|----|----|
+| `cancel` | `beforeMove` only. Set to `true` to cancel. |
+| `itemData` | Details of the items being moved. |
+| `path` | Current folder path. |
+| `targetPath` | Destination path in `beforeMove`. In `move` with the Move dialog it reflects the source folder. |
+| `targetData` | Details of the destination folder. |
+| `isCopy` | `false` for Move. |
+
+The file service provider must support the `move` file operation. Related: [adding-custom-item-to-toolbar.md](adding-custom-item-to-toolbar.md), [adding-custom-item-to-context-menu.md](adding-custom-item-to-context-menu.md), [drag-and-drop.md](drag-and-drop.md).
 
 ## Multi-Selection
 

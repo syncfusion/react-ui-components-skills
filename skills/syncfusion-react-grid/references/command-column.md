@@ -9,7 +9,7 @@
 - [Conditional Commands](#conditional-commands)
 - [Styling Commands](#styling-commands)
 - [Complete Example](#complete-example)
-- [Best Practives](#best-practices)
+- [Best Practices](#best-practices)
 
 ## Overview
 
@@ -22,8 +22,9 @@ Command column provides buttons for common grid actions like Edit, Delete, and c
 ### Basic Setup
 
 ```tsx
-import { GridComponent, ColumnsDirective, ColumnDirective, Inject, Edit, Toolbar } from '@syncfusion/ej2-react-grids';
+import { GridComponent, ColumnsDirective, ColumnDirective, Inject, Edit, CommandColumn } from '@syncfusion/ej2-react-grids';
 
+// The CommandColumn module must be injected, otherwise command buttons do not render.
 <GridComponent
   dataSource={data}
   editSettings={{ mode: 'Dialog', allowEditing: true, allowDeleting: true }}
@@ -43,7 +44,7 @@ import { GridComponent, ColumnsDirective, ColumnDirective, Inject, Edit, Toolbar
       ]}
     />
   </ColumnsDirective>
-  <Inject services={[Edit, Toolbar]} />
+  <Inject services={[Edit, CommandColumn]} />
 </GridComponent>
 ```
 
@@ -55,8 +56,8 @@ import { GridComponent, ColumnsDirective, ColumnDirective, Inject, Edit, Toolbar
 
 | Command | Available In | Action |
 |---------|--------------|--------|
-| `Edit` | Normal mode | Start editing row |
-| `Delete` | Normal mode | Delete row |
+| `Edit` | Normal (non-edit) state | Start editing row |
+| `Delete` | Normal (non-edit) state | Delete row |
 | `Save` | Edit mode | Save changes |
 | `Cancel` | Edit mode | Cancel editing |
 
@@ -124,9 +125,10 @@ import { GridComponent, ColumnsDirective, ColumnDirective, Inject, Edit, Toolbar
   ]}
 />
 
-const onDuplicate = (args) => {
+// A custom button's `click` receives the DOM click Event (no rowData); resolve the row with getRowInfo
+const onDuplicate = (e) => {
   const gridInstance = gridRef.current;
-  const rowData = args.rowData;
+  const rowData = gridInstance.getRowInfo(e.target).rowData;
   const newData = { ...rowData };
   delete newData[gridInstance.getPrimaryKeyFieldNames()[0]];
   
@@ -137,8 +139,8 @@ const onDuplicate = (args) => {
 ### View Details Command
 
 ```tsx
-const onViewDetails = (args) => {
-  const rowData = args.rowData;
+const onViewDetails = (e) => {
+  const rowData = gridRef.current.getRowInfo(e.target).rowData;
   showDetailModal(rowData);
 };
 
@@ -162,8 +164,8 @@ const onViewDetails = (args) => {
 ### Download/Export Command
 
 ```tsx
-const onDownload = (args) => {
-  const rowData = args.rowData;
+const onDownload = (e) => {
+  const rowData = gridRef.current.getRowInfo(e.target).rowData;
   const csv = convertToCSV(rowData);
   downloadCSV(csv, `order-${rowData.OrderID}.csv`);
 };
@@ -193,22 +195,20 @@ const commandOptions = [
     buttonOption: {
       content: 'More Actions',
       cssClass: 'e-flat e-outline',
-      click: (args) => showActionMenu(args)
+      click: (e) => showActionMenu(e)
     }
   }
 ];
 
-const showActionMenu = (args) => {
+// ContextMenu is from '@syncfusion/ej2-react-navigations'; MenuItemModel has no `click`, so use `select`.
+const showActionMenu = (e) => {
+  const rowData = gridRef.current.getRowInfo(e.target).rowData;
   const menu = new ContextMenu({
-    target: args.target,
-    items: [
-      { text: 'Print', id: 'print', click: () => printRow(args.rowData) },
-      { text: 'Email', id: 'email', click: () => emailRow(args.rowData) },
-      { text: 'Archive', id: 'archive', click: () => archiveRow(args.rowData) },
-      { text: 'Share', id: 'share', click: () => shareRow(args.rowData) }
-    ]
+    items: [{ text: 'Print' }, { text: 'Email' }, { text: 'Archive' }, { text: 'Share' }],
+    select: (m) => handleAction(m.item.text, rowData)
   });
-  menu.open(args.target);
+  menu.appendTo(document.getElementById('rowMenu')); // a hidden <ul id="rowMenu">
+  menu.open(e.clientY, e.clientX);
 };
 
 <ColumnDirective
@@ -224,9 +224,12 @@ const showActionMenu = (args) => {
 
 ### Click Event
 
+`commandClick` fires for built-in and custom buttons. For full control of the cell markup use `commandsTemplate` (string | Function) instead of `commands`. Command `title` sets the button tooltip.
+
 ```tsx
 const handleCommandClick = (args) => {
-  console.log('Command type:', args.commandType);
+  // args: { target (button element), rowData, commandColumn (CommandModel), cancel }
+  console.log('Command:', args.commandColumn.type, args.commandColumn.buttonOption?.content);
   console.log('Row data:', args.rowData);
   console.log('Button element:', args.target);
 };
@@ -243,12 +246,14 @@ const handleCommandClick = (args) => {
 
 ```tsx
 const handleCommand = (args) => {
-  if (args.commandType === 'Edit') {
+  // There is no args.commandType; use args.commandColumn.type ('None' | 'Edit' | 'Delete' | 'Save' | 'Cancel')
+  const type = args.commandColumn.type;
+  if (type === 'Edit') {
     console.log('Edit command:', args.rowData);
-  } else if (args.commandType === 'Delete') {
+  } else if (type === 'Delete') {
     console.log('Delete command:', args.rowData);
-  } else if (args.commandType === 'Custom') {
-    console.log('Custom command:', args.commandType);
+  } else {
+    console.log('Custom command:', args.commandColumn.buttonOption?.content);
   }
 };
 
@@ -455,34 +460,34 @@ const deleteButtonStyle = { ...commandButtonStyle, backgroundColor: '#dc3545', c
 
 ```tsx
 import React, { useRef } from 'react';
-import { GridComponent, ColumnsDirective, ColumnDirective, Inject, Edit, Toolbar } from '@syncfusion/ej2-react-grids';
+import { GridComponent, ColumnsDirective, ColumnDirective, Inject, Edit, CommandColumn } from '@syncfusion/ej2-react-grids';
 
 function GridWithCommands() {
   const gridRef = useRef(null);
 
   const handleCommandClick = (args) => {
-    switch (args.commandType) {
+    switch (args.commandColumn.type) {
       case 'Edit':
         console.log('Editing:', args.rowData);
         break;
       case 'Delete':
-        if (window.confirm('Are you sure you want to delete this record?')) {
-          gridRef.current.deleteRecord();
-        }
+        // commandClick fires before the built-in delete; cancel it to veto
+        if (!window.confirm('Are you sure you want to delete this record?')) args.cancel = true;
         break;
       default:
-        console.log('Custom command:', args.commandType);
+        console.log('Custom command:', args.commandColumn.buttonOption?.content);
     }
   };
 
-  const onDuplicate = (args) => {
-    const newData = { ...args.rowData };
+  const onDuplicate = (e) => {
+    const newData = { ...gridRef.current.getRowInfo(e.target).rowData };
     delete newData.OrderID;
     gridRef.current.addRecord(newData);
   };
 
-  const onViewDetails = (args) => {
-    alert(`Order ID: ${args.rowData.OrderID}\nCustomer: ${args.rowData.CustomerID}`);
+  const onViewDetails = (e) => {
+    const row = gridRef.current.getRowInfo(e.target).rowData;
+    alert(`Order ID: ${row.OrderID}\nCustomer: ${row.CustomerID}`);
   };
 
   return (
@@ -525,7 +530,7 @@ function GridWithCommands() {
           ]}
         />
       </ColumnsDirective>
-      <Inject services={[Edit, Toolbar]} />
+      <Inject services={[Edit, CommandColumn]} />
     </GridComponent>
   );
 }

@@ -1,6 +1,6 @@
 ---
 name: syncfusion-react-form-renderer
-description: Comprehensive guide to implementing, configuring, and customizing Syncfusion React Form Renderer forms from JSON schemas. Use when building or troubleshooting React forms, choosing supported field widgets, configuring field UI and templates, arranging panels, tables, tabs, and cards, binding dropdown, multiselect, and checkbox-group options to remote data, configuring grid data sources, conditional data, columns, expressions, validation, remote search, sorting, filters, and paging, adding built-in or custom validation, applying conditional rules, dependent dropdowns, dynamic min/max ranges, expression-driven values, or individual and grouped form actions. Check the component support matrix before applying conditional rules.
+description: Comprehensive guide to implementing, configuring, and customizing Syncfusion React Form Renderer forms from JSON schemas. Use when building or troubleshooting React forms, choosing supported field widgets, configuring field UI and templates, arranging panels, tables, tabs, cards, and wizard pages, rendering matrix questions or repeatable dynamic panels, binding dropdown, multiselect, and checkbox-group options to remote data, configuring grid data sources, conditional data, columns, expressions, validation, remote search, sorting, filters, and paging, adding built-in or custom validation, applying conditional rules, dependent dropdowns, dynamic min/max ranges, expression-driven values, or individual and grouped form actions. Check the component support matrix before applying conditional rules.
 metadata:
   author: "Syncfusion Inc"
   version: "34.1.29"
@@ -16,6 +16,7 @@ Use this skill when the user needs to:
 
 - create a new React app and install the Syncfusion Form Renderer package
 - define a form with `properties`, `layout`, and `settings`
+- render wizard-style page layouts, matrix fields, or repeatable dynamic panel groups
 - add required, pattern, minLength, maxLength, or custom validation rules
 - show or hide fields based on previous answers
 - build dependent dropdowns or cascaded option lists
@@ -100,6 +101,14 @@ Read [references/form-schema.md](references/form-schema.md)
 - layout examples for panels, tables, tabs, and cards, including how container children reference fields
 - field IDs, names, labels, types, and common metadata
 
+### Pages, Matrix, and Dynamic Panel
+Read [references/pages-matrix-dynamic-panel.md](references/pages-matrix-dynamic-panel.md)
+
+- wizard pages represented by `page` layout nodes and `settings.formType: "wizard"`
+- matrix field definitions using `widget: "matrix"`, `matrixRows`, and `matrixOptions`
+- repeatable groups using a `dynamicPanel` property and `dynamicPanel` layout node with child fields
+- complete schemas rendered with the React `FormRendererComponent`
+
 ### Validation
 Read [references/validations.md](references/validations.md)
 
@@ -169,6 +178,7 @@ Read [references/form-actions.md](references/form-actions.md) and [references/te
 
 - Keep `name` values stable because they are used as payload keys and references in expressions.
 - Use `layout` objects to organize fields in panels, tables, tabs, or cards.
+- Use page nodes for wizard steps, matrix properties for row/column questions, and dynamic panel nodes for repeatable groups; keep their child `propertyId` values aligned with `properties`.
 - When a control depends on another field, prefer `choiceBasedField` for cascading dropdown lists and `minMaxRange` for dynamic min/max limits.
 - Store validation and conditional logic next to the field they affect so the schema remains easy to reason about.
 - Prefer `buttonType: 'submit'` for final validation and `buttonType: 'button'` when custom action logic is required.
@@ -180,6 +190,8 @@ When building or fixing a Form Renderer schema, confirm:
 - every field has a unique `name` and `id`
 - `layout` references valid `propertyId` values
 - supported widgets match the field types
+- page schemas declare `settings.formType: "wizard"` and each page child references a defined field
+- matrix and dynamic panel definitions use their documented property and layout shapes
 - conditional fields use valid `field` references and operators
 - dynamic expressions reference existing field names with `{name}` syntax
 - custom validation assigns `valid = true` or a string error message

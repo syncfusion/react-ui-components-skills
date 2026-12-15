@@ -47,6 +47,9 @@ This file is a focused extraction of the official Syncfusion React ListBox API. 
     - `'Contains'` — Checks whether a value contains the specified value. Supported for `string` types.
   - Default: `'StartsWith'`.
 
+- `enableVirtualization` (boolean)
+  - Renders only the items in the visible viewport and recycles DOM nodes while scrolling. Takes effect only when `height` is also set. Requires `<Inject services={[VirtualScroll]} />`. Default: `false`. See [listbox-virtualization.md](listbox-virtualization.md).
+
 - `height` (number | string)
   - Sets the height of the ListBox component. Default: `''`.
 

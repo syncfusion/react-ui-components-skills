@@ -28,24 +28,19 @@ import { GridComponent, Inject, ContextMenu } from '@syncfusion/ej2-react-grids'
 
 ### Built-in Menu Items
 
-```tsx
-const contextMenuItems = [
-  'Copy',              // Copy selected cells
-  'CopyWithHeader',    // Copy with column headers
-  'ExcelExport',       // Export selection to Excel
-  'PdfExport',         // Export selection to PDF
-  'CsvExport',         // Export selection to CSV
-  'Edit',              // Edit selected row
-  'Delete',            // Delete selected row
-  'Save',              // Save edited row
-  'Cancel',            // Cancel editing
-  'PdfExport',
-  'ExcelExport'
-];
+| Area | Items |
+|---|---|
+| Header | `AutoFit`, `AutoFitAll`, `Group`, `Ungroup`, `SortAscending`, `SortDescending` |
+| Content | `Edit`, `Delete`, `Save`, `Cancel`, `Copy`, `PdfExport`, `ExcelExport`, `CsvExport`, `PinRow`, `UnpinRow` (plus chart types) |
+| Pager | `FirstPage`, `PrevPage`, `LastPage`, `NextPage` |
 
-<GridComponent contextMenuItems={contextMenuItems}>
+There is no `CopyWithHeader` built-in; add a custom item calling `grid.copy(true)`. Inject the modules each item needs (`Edit`, `Sort`, `Group`, `Resize`, `Page`, `ExcelExport`, `PdfExport`) and enable the matching props (`allowSorting`, `allowGrouping`, `allowExcelExport`, `allowPdfExport`, `editSettings.allowEditing/allowDeleting`). Set `isPrimaryKey` for Edit/Delete.
+
+```tsx
+<GridComponent contextMenuItems={['AutoFit', 'SortAscending', 'Copy', 'Edit', 'Delete', 'Save', 'Cancel', 'ExcelExport', 'NextPage']}
+  editSettings={{ allowEditing: true, allowDeleting: true }} allowSorting allowPaging allowExcelExport>
   {/* columns */}
-  <Inject services={[ContextMenu, Edit, ExcelExport, PdfExport]} />
+  <Inject services={[ContextMenu, Edit, Sort, Page, Resize, ExcelExport]} />
 </GridComponent>
 ```
 
@@ -57,22 +52,22 @@ const contextMenuItems = [
 const customContextMenu = [
   {
     text: 'Copy',
-    target: '.e-gridcontent',
+    target: '.e-content',
     id: 'grid-copy'
   },
   {
     text: 'View Details',
-    target: '.e-gridcontent',
+    target: '.e-content',
     id: 'grid-details'
   },
   {
     text: 'Send Email',
-    target: '.e-gridcontent',
+    target: '.e-content',
     id: 'grid-email'
   },
   {
     text: 'Generate Report',
-    target: '.e-gridcontent',
+    target: '.e-content',
     id: 'grid-report'
   }
 ];
@@ -94,19 +89,19 @@ const contextMenuItems = [
   {
     text: 'Copy',
     iconCss: 'e-icons e-copy',
-    target: '.e-gridcontent',
+    target: '.e-content',
     id: 'grid-copy'
   },
   {
     text: 'Edit',
     iconCss: 'e-icons e-edit',
-    target: '.e-gridcontent',
+    target: '.e-content',
     id: 'grid-edit'
   },
   {
     text: 'Delete',
     iconCss: 'e-icons e-delete',
-    target: '.e-gridcontent',
+    target: '.e-content',
     id: 'grid-delete'
   }
 ];
@@ -180,18 +175,17 @@ const contextMenuClick = (args) => {
 
 ### Context Menu Before Open
 
+The grid event is `contextMenuOpen` (not `beforeOpen`); set `args.cancel = true` to suppress the menu.
+
 ```tsx
-const beforeOpen = (args) => {
-  console.log('Context menu opening at:', args.top, args.left);
-  
-  // Conditionally show/hide items
-  const hasSelection = gridRef.current.getSelectedRows().length > 0;
-  // args.items can be modified here
+const contextMenuOpen = (args) => {
+  // args.items, args.element, args.rowInfo, args.event
+  if (args.rowInfo?.rowData?.Status === 'Locked') args.cancel = true;
 };
 
 <GridComponent
   dataSource={data}
-  beforeOpen={beforeOpen}
+  contextMenuOpen={contextMenuOpen}
   contextMenuItems={contextMenuItems}
 >
   {/* columns */}
@@ -199,27 +193,35 @@ const beforeOpen = (args) => {
 </GridComponent>
 ```
 
-### Programmatic Context Menu Trigger
+### Enable/Disable and Show/Hide Items
+
+Use the inner menu: `grid.contextMenuModule.contextMenu`. Default items are matched by rendered text (e.g. `'Edit Record'`, `'Delete Record'`, `'Copy'`).
 
 ```tsx
-import React, { useRef } from 'react';
-
-function App() {
-  const gridRef = useRef(null);
-
-  const triggerContextMenu = (e) => {
-    // Right-click triggers context menu automatically
-    // Or programmatically:
-    // gridRef.current.contextMenuModule.contextMenu.show(e);
-  };
-
-  return (
-    <GridComponent ref={gridRef} dataSource={data}>
-      {/* columns */}
-      <Inject services={[ContextMenu]} />
-    </GridComponent>
-  );
-}
-
-export default App;
+grid.contextMenuModule.contextMenu.enableItems(['Copy'], false); // disable
+grid.contextMenuModule.contextMenu.hideItems(['Edit Record', 'Delete Record']);
+grid.contextMenuModule.contextMenu.showItems(['Edit Record', 'Delete Record']);
 ```
+
+### Open on Left Click
+
+(Relies on the non-public `contextMenuBeforeOpen`; unsupported pattern.) Cancel the right-click open and call `open(top, left)` from a click handler:
+
+```tsx
+let lastClick;
+const created = () => {
+  grid.contextMenuModule.contextMenu.beforeOpen = (args) => {
+    if (args.event instanceof MouseEvent && args.event.which === 3) args.cancel = true;
+    args.event = lastClick;
+    grid.contextMenuModule.contextMenuBeforeOpen(args);
+  };
+};
+// useEffect: document.getElementById('Grid').onclick = (e) => { lastClick = e;
+//   grid.contextMenuModule.contextMenu.open(e.pageY + pageYOffset, e.pageX + pageXOffset); };
+<GridComponent id='Grid' created={created} ref={g => grid = g} contextMenuItems={items} />
+```
+
+### Event args
+
+- `contextMenuClick`: `item`, `column`, `rowInfo`, `element`, `event`.
+- `contextMenuOpen`: `items`, `element`, `column`, `rowInfo`, `event`, `cancel`.

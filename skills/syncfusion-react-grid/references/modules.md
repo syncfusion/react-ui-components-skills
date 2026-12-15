@@ -59,7 +59,7 @@ import {
 
 ```tsx
 const getRequiredModules = (features) => {
-  const modules = [];
+  const modules: Function[] = [];
   
   if (features.includes('paging')) modules.push(Page);
   if (features.includes('sorting')) modules.push(Sort);
@@ -115,6 +115,9 @@ const requiredModules = getRequiredModules(['paging', 'sorting', 'filtering']);
 | `ColumnChooser` | `@syncfusion/ej2-react-grids` | Column visibility toggle | Column chooser toolbar |
 | `Resize` | `@syncfusion/ej2-react-grids` | Column resizing | `allowResizing={true}` |
 | `Reorder` | `@syncfusion/ej2-react-grids` | Column reordering | `allowReordering={true}` |
+| `CommandColumn` | `@syncfusion/ej2-react-grids` | Command buttons (Edit/Delete/Save/Cancel) in a column | `commands={[...]}` on a column |
+| `ForeignKey` | `@syncfusion/ej2-react-grids` | Foreign key column lookup | `foreignKeyField`, `foreignKeyValue`, `dataSource` on a column |
+| `LazyLoadGroup` | `@syncfusion/ej2-react-grids` | Lazy load grouping (inject with `Group`) | `groupSettings={{ enableLazyLoading: true }}` |
 
 ### Export & Print Modules
 
@@ -129,38 +132,43 @@ const requiredModules = getRequiredModules(['paging', 'sorting', 'filtering']);
 | Module | Import | Purpose | Required For |
 |--------|--------|---------|---------------|
 | `RowDD` | `@syncfusion/ej2-react-grids` | Row drag & drop | `allowRowDragAndDrop={true}` |
-| `RowPinning` | `@syncfusion/ej2-react-grids` | Row pinning/freezing | `allowRowPinning={true}` |
+| `Freeze` | `@syncfusion/ej2-react-grids` | Frozen columns/rows/headers | `frozenColumns`, `frozenRows`, `column.freeze`, `isFrozen` |
+| `DomVirtualization` | `@syncfusion/ej2-react-grids` | DOM-pool virtualization (see [dom-virtualization.md](dom-virtualization.md)) | `enableDomVirtualization={true}` |
+
+> There is no `RowPinning` module or `allowRowPinning` property. Row pinning uses `isRowPinned`, `pinRows()` and `unpinRows()` and needs an `isPrimaryKey` column.
+
+### Tooling, Formula & Highlight Modules
+
+| Module | Import | Purpose | Required For |
+|--------|--------|---------|---------------|
+| `SideBar` | `@syncfusion/ej2-react-grids` | Tool panel side bar | `enableToolPanel={true}` (plus modules of each panel) |
+| `Formula` | `@syncfusion/ej2-react-grids` | Spreadsheet-style formulas | `allowFormula` on columns |
+| `Find` | `@syncfusion/ej2-react-grids` | Find and highlight matches | `toolbar={['Find']}` |
+| `Highlight` | `@syncfusion/ej2-react-grids` | Flash changed cells | `enableHighlightOnDataChange={true}` |
+| `AdvancedFilter` | `@syncfusion/ej2-react-grids` | Query Builder filter dialog | `allowAdvancedFiltering={true}` |
+| `StatusBar` | `@syncfusion/ej2-react-grids` | Status bar panels | `enableStatusBar={true}` |
+
+See [tool-panel.md](tool-panel.md), [formula.md](formula.md), [find-and-highlight.md](find-and-highlight.md), [highlight-changes.md](highlight-changes.md) and [filter-types.md](filter-types.md#4-advanced-filter).
 
 ## Module Dependencies
 
 Some modules require other modules to function properly:
 
 ```
-Edit ──────┐
-           ├─> Toolbar (required)
-Filtering──┘
+Edit ──> Toolbar only when you use toolbar Add/Edit/Delete/Update/Cancel items
+Find, AdvancedFilter ──> Toolbar (their toolbar items)
+CommandColumn ──> Edit (for edit commands)
+Group + LazyLoadGroup ──> inject together
+SideBar ──> plus the module of each panel (ColumnChooser, Filter, Edit)
 
-Sorting
-Filtering
-Grouping ──> Requires individual setup
-
-ExcelExport
-PdfExport ──> Can work independently
-
-VirtualScroll
-InfiniteScroll ──> Cannot be used together
-
-DetailRow ──> Independent
-
-ColumnMenu ──> Independent
-Reorder ────> Independent
-Resize─────-> Independent
+VirtualScroll, InfiniteScroll, DomVirtualization ──> use one scrolling mode at a time
+Sort, Filter, Page, ExcelExport, PdfExport, DetailRow, ColumnMenu, Reorder, Resize ──> independent
 ```
 
 ### Edit Mode Dependencies
 
 ```tsx
-// Dialog Edit requires Toolbar
+// Toolbar edit items require the Toolbar module
 const editSettings = {
   allowEditing: true,
   allowAdding: true,
@@ -278,10 +286,10 @@ Core Grid Only:          ~45 KB
 | Column Filtering | `Filter` | Yes | |
 | Global Search | `Search` | Yes | Requires Toolbar |
 | Row Grouping | `Group` | Yes | |
-| Row/Cell Selection | `Selection` | Yes | Built-in, but enhance with module |
+| Row/Cell Selection | `Selection` | Yes | Inject for selection API/cell and checkbox selection |
 | Aggregates (Sum, Avg) | `Aggregate` | Yes | |
 | Inline Editing | `Edit` | Yes | |
-| Dialog Editing | `Edit, Toolbar` | Yes | Toolbar required |
+| Dialog Editing | `Edit` (+ `Toolbar` for toolbar items) | Yes | |
 | Batch Editing | `Edit` | Yes | |
 | Add/Delete Toolbar | `Toolbar` | Yes | Usually with Edit |
 | Excel Export | `ExcelExport` | Yes | |
@@ -296,8 +304,19 @@ Core Grid Only:          ~45 KB
 | Column Menu | `ColumnMenu` | Yes | |
 | Column Chooser | `ColumnChooser` | Yes | Usually in toolbar |
 | Row Drag & Drop | `RowDD` | Yes | |
-| Row Pinning | `RowPinning` | Yes | |
+| Row Pinning | None (`isRowPinned`, `pinRows`) | Yes | Needs `isPrimaryKey` column |
+| Frozen Columns/Rows | `Freeze` | Yes | |
+| DOM Virtualization | `DomVirtualization` | Yes | `enableDomVirtualization` |
+| Status Bar | `StatusBar` | Yes | `enableStatusBar` |
 | Copy/Paste | `Clipboard` | Yes | |
+| Tool Panel | `SideBar` + panel modules | Yes | Columns: `ColumnChooser`; Filters: `Filter`; Edit: `Edit, Selection` |
+| Formula Cells | `Formula` | Yes | Add `Edit` for the formula editor |
+| Find and Highlight | `Find, Toolbar` | Yes | Doesn't filter rows |
+| Highlight Changes | `Highlight` | Yes | Needs `isPrimaryKey` column |
+| Advanced Filter | `AdvancedFilter, Toolbar` | Yes | |
+| Command Column | `CommandColumn` (+ `Edit` for edit commands) | Yes | |
+| Foreign Key Column | `ForeignKey` | Yes | |
+| Lazy Load Grouping | `Group, LazyLoadGroup` | Yes | |
 
 ### Common Feature Combinations
 
@@ -415,11 +434,9 @@ export default App;
 ### Check if Module is Injected
 
 ```tsx
-const gridRef = useRef(null);
+const gridRef = useRef<GridComponent>(null);
 
 useEffect(() => {
-  // Check available modules
-  console.log('Grid modules:', gridRef.current?.allowPaging); // Returns boolean
-  console.log('Edit enabled:', gridRef.current?.editSettings);
+  console.log('Edit injected:', gridRef.current?.ensureModuleInjected(Edit)); // boolean
 }, []);
 ```

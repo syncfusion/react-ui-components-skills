@@ -150,6 +150,12 @@ const data = [
 - ExpandStateMapping for initial expand state
 - Complex data binding for nested objects
 
+**📄 Load-on-demand (remote child loading)**
+📖 [references/load-on-demand.md](references/load-on-demand.md)
+- Root-first remote binding with DataManager
+- hasChildMapping and loadChildOnDemand
+- Custom binding with childDataBind
+
 ### Column Configuration
 
 📖 [references/column.md](references/column.md)
@@ -218,6 +224,7 @@ const data = [
 - Row selection (single and multiple)
 - Cell selection
 - Checkbox selection
+- Hierarchy checkboxes (tri-state parents)
 - Selection mode configuration
 - Programmatic selection
 - Selection change events
@@ -255,6 +262,12 @@ const data = [
 - Row height for virtual scroll
 - ViewportIndex and ViewportStartIndex
 - Performance optimization with virtual scroll
+
+**📄 DOM Virtualization**
+📖 [references/dom-virtualization.md](references/dom-virtualization.md)
+- enableDomVirtualization for large trees
+- domVirtualizationSettings
+- Conflict with virtual scrolling
 
 ### Aggregates
 📖 [references/aggregates.md](references/aggregates.md)
@@ -408,6 +421,16 @@ const data = [
 - Infinite scrolling with caching
 - Bundle size optimization
 - Disabling unnecessary features
+
+**📄 Immutable Mode**
+📖 [references/immutable-mode.md](references/immutable-mode.md)
+- enableImmutableMode to keep row elements
+- Primary key requirement
+
+**📄 Logger and Diagnostics**
+📖 [references/logger.md](references/logger.md)
+- MAPPING FIELDS MISSING message
+- Primary key warning for drag and drop
 - Server-side operations optimization
 - Memoization and rendering optimization
 - Template optimization

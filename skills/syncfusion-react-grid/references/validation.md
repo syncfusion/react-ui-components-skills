@@ -213,12 +213,8 @@ function App() {
         required: true, 
         minLength: [5, 'Must be 5+ chars']
       });
-    } else if (args.requestType === 'save') {
-      // Validate before save
-      if (!formObj.validate()) {
-        args.cancel = true;  // Prevent save
-      }
     }
+    // To block a save, use actionBegin (actionComplete fires after the action and cannot cancel it)
   };
 
   return (
@@ -240,6 +236,12 @@ function App() {
 - `formObj.removeRules(fieldName, ruleNames)` - Remove rules
 - `formObj.validate()` - Trigger form validation
 
+Gotchas:
+- Add dynamic rules in `actionComplete` when `requestType` is `beginEdit` or `add` (the form exists only then); clear your `formObj` reference on `save`/`cancel`.
+- Removing a rule does not clear an already-shown error. Workaround: `removeRules(f, ['required','minLength'])`, then `addRules(f, { required: false })`, `validate()`, `removeRules(f, ['required'])`.
+- Rule messages can be set per rule: `minLength: [5, 'Customer ID should have at least 5 characters']`.
+- Columns without `validationRules` in an edit template are not validated automatically; use `formObj.addRules` for template inputs (match the input `name` to the field).
+
 ---
 
 ## Error Positioning
@@ -249,17 +251,16 @@ Customize error message placement using `customPlacement` event:
 ```tsx
 const onActionComplete = (args) => {
   if (args.requestType === 'beginEdit' || args.requestType === 'add') {
-    const formObj = grid.editModule.formObj;
-    
-    formObj.customPlacement = (input, error) => {
-      // Position error to left of input
-      const inputEl = document.querySelector(`#Grid${input.name}`);
-      if (inputEl && error) {
-        const rect = inputEl.getBoundingClientRect();
-        error.style.left = (rect.left - 200) + 'px';
-        error.style.top = rect.top + 'px';
-        error.style.position = 'fixed';
-      }
+    // Call the grid's default placement first so the error element (#<field>_Error) is created
+    const valueError = getObject('valErrorPlacement', grid.editModule).bind(grid.editModule); // import getObject from the grids package
+    grid.editModule.formObj.customPlacement = (input, error) => {
+      valueError(input, error);
+      const errEl = document.getElementById(input.name + '_Error');
+      const inputEl = document.querySelector('#' + grid.element.id + input.name) || document.querySelector('#' + input.name);
+      const rect = inputEl.getBoundingClientRect();
+      errEl.style.position = 'fixed';
+      errEl.style.left = (rect.left - errEl.offsetWidth - 16) + 'px'; // left of the input
+      errEl.style.top = rect.top + 'px';
     };
   }
 };
@@ -327,7 +328,7 @@ public IActionResult Insert([FromBody] Order order)
 
 ## Duplicate Detection
 
-Validate for unique values:
+Validate for unique values. Caveats: `grid.dataSource.every` only works when `dataSource` is a plain array (not a `DataManager`), and `grid.editModule.editModule.args` is an internal, non-public member; for production prefer comparing against the row being edited via `grid.getSelectedRecords()[0]` or a server-side check.
 
 ```tsx
 const validateUniqueOrderID = (args) => {
@@ -367,7 +368,7 @@ const onActionBegin = (args) => {
 ## Integration
 
 Validation works with:
-- **Editing modes**: Inline, Dialog, Batch
+- **Editing modes**: Normal, Dialog, Batch
 - **Events**: Use `actionBegin` to prevent save on validation failure
 - **Filtering & Sorting**: Filters applied to validated data only
 - **Export**: Exports only valid/current grid state

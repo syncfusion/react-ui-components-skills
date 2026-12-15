@@ -8,6 +8,7 @@
 - [Display Options](#display-options)
 - [Item Sizing in Layouts](#item-sizing-in-layouts)
 - [Responsive Behavior](#responsive-behavior)
+- [Overflow Priority for Items](#overflow-priority-for-items)
 - [Minimized State](#minimized-state)
 - [Hide Layout Switcher](#hide-layout-switcher)
 
@@ -241,6 +242,50 @@ Handle responsive ribbon resizing with group configuration:
   {/* Collapses first */}
 </RibbonGroupDirective>
 ```
+
+## Overflow Priority for Items
+
+The `overflowPriority` property (on `RibbonItemModel`, applies to every item type) sets the order in which eligible Ribbon items move from the line into overflow as the width decreases.
+
+**When it applies:** only in the **Simplified** layout when **at least one group in the tab has `enableGroupOverflow`** enabled. Then group-level `priority` does not decide item overflow order. If no group enables group overflow, `overflowPriority` is ignored and group `priority` decides the order in which groups move into overflow in the Simplified layout.
+
+**Eligibility:** only items whose `displayOptions` is `Auto` or `Simplified | Overflow` can move into overflow. Items from groups with `enableGroupOverflow` go to that group's popup; items from other groups go to the tab's common overflow popup.
+
+**`RibbonOverflowPriority` values** (higher numeric value leaves the line first):
+
+| Priority | Value | Behavior |
+| --- | --- | --- |
+| `OverflowFirst` | `5` (default) | Moves into overflow first. |
+| `Low` | `4` | After all `OverflowFirst` items. |
+| `Medium` | `3` | After all `Low` items. |
+| `High` | `2` | After all `Medium` items. |
+| `Critical` | `1` | Stays on the line while any non-critical item remains. |
+
+- Same priority: the **rightmost** item moves into overflow first.
+- **Invalid value** (non-integer or outside `1`-`5`): treated as `RibbonOverflowPriority.OverflowFirst`.
+
+Pass the enum value as the `overflowPriority` prop of `RibbonItemDirective`:
+
+```tsx
+import { RibbonOverflowPriority } from '@syncfusion/ej2-react-ribbon';
+
+<RibbonItemDirective type="Button" overflowPriority={RibbonOverflowPriority.Critical}
+  buttonSettings={{ iconCss: "e-icons e-undo", content: "Undo" }}>
+</RibbonItemDirective>
+```
+
+Use `activeLayout="Simplified"` on `RibbonComponent` and `enableGroupOverflow={true}` on the groups.
+
+**Narrowing and widening:**
+- Narrowing: eligible items overflow in the order above; `Critical` items stay on the line until all non-critical items have overflowed.
+- When the Ribbon keeps shrinking, it switches to the **common overflow popup**: items in group overflow popups move into it and `Critical` items begin moving into it.
+- Widening: `Critical` items return first. At the width where it switched, the group overflow popups are rebuilt before the rest return; the remaining items return in reverse priority order (`High`, `Medium`, `Low`, `OverflowFirst`) only when there is enough space; same priority: the **leftmost** returns first.
+
+**Default-priority groups:** when no item in a group has a non-default `overflowPriority` (all `OverflowFirst`), the group is a default priority group. If `enableGroupOverflow` is on and no item of the group remains on the line, the group overflow button is removed; the last item and the items in the group overflow popup move into the tab's common overflow popup.
+
+**`overflowPriority` vs group `priority`:** `RibbonItem.overflowPriority` is item-level and controls item overflow order in Simplified layout when at least one group has group overflow enabled. `RibbonGroup.priority` is group-level and controls group collapse/expand order in Classic layout and group overflow order in Simplified layout when no group enables group overflow.
+
+Related: [items-and-groups.md](items-and-groups.md) (group `priority`, `enableGroupOverflow`), [tabs-and-groups.md](tabs-and-groups.md).
 
 ## Minimized State
 
