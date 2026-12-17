@@ -32,6 +32,9 @@
 Image insertion in the Modern Rich Text Editor supports multiple methods to accommodate different workflows and use cases. The editor provides flexible options for inserting images from local storage and web URLs, along with detailed configuration for storage, display, sizing, and a contextual image quick toolbar.
 
 - [API Reference](#api-reference)
+
+N> Images are provided by `imageExtension`, which is part of `standardExtension` and not part of `basicExtension`. The samples in this reference load `standardExtension` through the `extensions` prop. With a smaller setup, add it explicitly, for example `[basicExtension, imageExtension]`.
+
 ## Insert Images
 
 ### Local Storage
@@ -40,6 +43,7 @@ To upload images from your local machine, click the `Image` tool in the toolbar.
 
 ```tsx
 <RichTextEditorUIComponent
+  extensions={[standardExtension]}
   imageSettings={{
     uploadUrl: 'https://api.example.com/upload',
     imageUrl: '/uploads/'
@@ -67,6 +71,7 @@ The `allowedTypes` property specifies the image file extensions that can be sele
 
 ```tsx
 <RichTextEditorUIComponent
+  extensions={[standardExtension]}
   imageSettings={{
     allowedTypes: ['.jpg', '.jpeg', '.png', '.gif', '.bmp', '.svg', '.webp']
   }}
@@ -79,6 +84,7 @@ The `maxFileSize` property specifies the maximum permitted image file size in by
 
 ```tsx
 <RichTextEditorUIComponent
+  extensions={[standardExtension]}
   imageSettings={{
     // File size restriction (in bytes)
     maxFileSize: 5242880           // 5MB in bytes
@@ -94,6 +100,7 @@ The RichTextEditor supports two primary formats for saving images: Blob (server-
 
 ```tsx
 <RichTextEditorUIComponent
+  extensions={[standardExtension]}
   imageSettings={{
     saveFormat: 'Blob'
   }}
@@ -104,6 +111,7 @@ The RichTextEditor supports two primary formats for saving images: Blob (server-
 
 ```tsx
 <RichTextEditorUIComponent
+  extensions={[standardExtension]}
   imageSettings={{
     saveFormat: 'Base64'
   }}
@@ -139,7 +147,7 @@ Configure custom dimensions or preset sizes for images with min/max constraints.
 
 ```tsx
 import * as React from 'react';
-import { RichTextEditorUIComponent } from '@syncfusion/ej2-react-richtexteditor-ui';
+import { RichTextEditorUIComponent, standardExtension } from '@syncfusion/ej2-react-richtexteditor-ui';
 
 const toolbarSettings = {
     items: [
@@ -173,6 +181,7 @@ const quickToolbarSettings = {
 function App() {
     return (
         <RichTextEditorUIComponent
+            extensions={[standardExtension]}
             toolbarSettings={toolbarSettings}
             imageSettings={imageSettings}
             quickToolbarSettings={quickToolbarSettings}
@@ -198,7 +207,7 @@ Configure how images are rendered in the document - either flowing with text or 
 
 ```tsx
 import * as React from 'react';
-import { RichTextEditorUIComponent } from '@syncfusion/ej2-react-richtexteditor-ui';
+import { RichTextEditorUIComponent, standardExtension } from '@syncfusion/ej2-react-richtexteditor-ui';
 
 const toolbarSettings = {
     items: [
@@ -224,6 +233,7 @@ const quickToolbarSettings = {
 function App() {
     return (
         <RichTextEditorUIComponent
+            extensions={[standardExtension]}
             toolbarSettings={toolbarSettings}
             imageSettings={imageSettings}
             quickToolbarSettings={quickToolbarSettings}
@@ -245,7 +255,7 @@ The `resize` property controls whether images can be resized by users. By defaul
 
 ```tsx
 import * as React from 'react';
-import { RichTextEditorUIComponent } from '@syncfusion/ej2-react-richtexteditor-ui';
+import { RichTextEditorUIComponent, standardExtension } from '@syncfusion/ej2-react-richtexteditor-ui';
 
 const toolbarSettings = {
     items: [
@@ -278,6 +288,7 @@ const quickToolbarSettings = {
 function App() {
     return (
         <RichTextEditorUIComponent
+            extensions={[standardExtension]}
             value='<p>The image in this example can be resized using the quick toolbar.</p>'
             valueFormat='html'
             placeholder='Type something...'
@@ -314,6 +325,7 @@ Captions are rendered as `<figcaption>` elements inside a `<figure>` container.
 ```tsx
 // Enable Caption in quick toolbar
 <RichTextEditorUIComponent
+  extensions={[standardExtension]}
   quickToolbarSettings={{
     image: ['Caption']
   }}
@@ -327,6 +339,7 @@ Use the Alt Text quick toolbar item to add descriptive alternative text for the 
 ```tsx
 // Enable Alt Text in quick toolbar (default)
 <RichTextEditorUIComponent
+  extensions={[standardExtension]}
   quickToolbarSettings={{
     image: ['AltText']
   }}
@@ -340,6 +353,7 @@ Use the Replace quick toolbar item to replace the currently selected image with 
 ```tsx
 // Enable Replace in quick toolbar
 <RichTextEditorUIComponent
+  extensions={[standardExtension]}
   quickToolbarSettings={{
     image: ['Replace']
   }}
@@ -353,6 +367,7 @@ Control how text flows around the selected image using the Text Wrap quick toolb
 ```tsx
 // Enable WrapText in quick toolbar
 <RichTextEditorUIComponent
+  extensions={[standardExtension]}
   quickToolbarSettings={{
     image: ['WrapText']
   }}
@@ -371,6 +386,7 @@ Set horizontal alignment of the selected image using the Alignment quick toolbar
 ```tsx
 // Enable Align in quick toolbar
 <RichTextEditorUIComponent
+  extensions={[standardExtension]}
   quickToolbarSettings={{
     image: ['Align']
   }}
@@ -390,6 +406,7 @@ Delete the selected image from the editor using the Remove quick toolbar item. T
 ```tsx
 // Enable Remove in quick toolbar (recommended)
 <RichTextEditorUIComponent
+  extensions={[standardExtension]}
   quickToolbarSettings={{
     image: ['Remove']
   }}
@@ -413,7 +430,7 @@ The default image quick toolbar includes:
 
 ```tsx
 import * as React from 'react';
-import { RichTextEditorUIComponent } from '@syncfusion/ej2-react-richtexteditor-ui';
+import { RichTextEditorUIComponent, standardExtension } from '@syncfusion/ej2-react-richtexteditor-ui';
 
 const toolbarSettings = {
     items: [
@@ -439,6 +456,7 @@ const quickToolbarSettings = {
 function App() {
     return (
         <RichTextEditorUIComponent
+            extensions={[standardExtension]}
             toolbarSettings={toolbarSettings}
             imageSettings={imageSettings}
             quickToolbarSettings={quickToolbarSettings}
@@ -471,6 +489,7 @@ Configure the Modern Rich Text Editor component with the upload endpoint and bas
 // CLIENT-SIDE: Configure the RichTextEditor
 // ============================================
 <RichTextEditorUIComponent
+  extensions={[standardExtension]}
   imageSettings={{
     uploadUrl: 'https://api.example.com/images/upload',  // POST endpoint for uploads
     imageUrl: '/uploads/',                               // Base URL to resolve uploaded filenames
@@ -641,6 +660,7 @@ public IActionResult SaveFile([FromForm] IList<IFormFile> UploadFiles)
 // CLIENT-SIDE: Track Upload Success
 // ============================================
 <RichTextEditorUIComponent
+  extensions={[standardExtension]}
   imageSettings={{
     uploadUrl: 'https://api.example.com/images/upload',
     imageUrl: '/uploads/'
@@ -663,6 +683,7 @@ You can add additional data with the image uploaded from the Modern Rich Text Ed
 ```tsx
 // CLIENT-SIDE: Add authentication token before upload
 <RichTextEditorUIComponent
+  extensions={[standardExtension]}
   imageSettings={{
     uploadUrl: 'https://api.example.com/images/upload',
     imageUrl: '/uploads/'

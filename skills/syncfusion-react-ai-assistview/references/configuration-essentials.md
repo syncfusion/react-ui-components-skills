@@ -94,7 +94,7 @@ Customize the icon that appears with user prompts using CSS classes:
 />
 ```
 
-### AI Response Avatar (responseIconCss)
+### AI Response Avatar (assistantIcon)
 
 Customize the icon that appears with AI responses. Default is `e-assistview-icon`:
 
@@ -102,7 +102,7 @@ Customize the icon that appears with AI responses. Default is `e-assistview-icon
 <AIAssistViewComponent 
     id="aiAssistView"
     promptIconCss="e-icons e-user"
-    responseIconCss="e-icons e-bullet-4"
+    assistantIcon="e-icons e-bullet-4"
 />
 ```
 
@@ -149,7 +149,7 @@ function App() {
                 ref={assistInstance}
                 promptRequest={onPromptRequest}
                 promptIconCss="custom-user-icon"
-                responseIconCss="custom-ai-icon"
+                assistantIcon="custom-ai-icon"
             />
         </>
     );
@@ -720,7 +720,7 @@ function App() {
             promptSuggestions={prompts}
             promptSuggestionsHeader="Try asking about:"
             promptIconCss="e-icons e-user"
-            responseIconCss="e-icons e-assistview-icon"
+            assistantIcon="e-icons e-assistview-icon"
             showClearButton={true}
             enableScrollToBottom={true}
             promptRequest={handlePromptRequest}

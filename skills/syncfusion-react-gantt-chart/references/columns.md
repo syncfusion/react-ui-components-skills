@@ -660,6 +660,40 @@ const editTemplate = (props: any) => (
 
 ---
 
+## Stacked Headers
+
+A stacked header groups related columns under one parent header. Define the parent as a `ColumnDirective` with no `field`, and put its child columns in a nested `ColumnsDirective`.
+
+```tsx
+<GanttComponent id="Gantt" dataSource={data} taskFields={taskFields} height="450px">
+  <ColumnsDirective>
+    <ColumnDirective field="TaskID" headerText="Task ID" width="90" />
+    <ColumnDirective headerText="Task Information" textAlign="Center">
+      <ColumnsDirective>
+        <ColumnDirective field="TaskName" headerText="Task Name" width="200" />
+        <ColumnDirective field="Progress" headerText="Progress" width="120" />
+      </ColumnsDirective>
+    </ColumnDirective>
+    <ColumnDirective headerText="Schedule" textAlign="Center">
+      <ColumnsDirective>
+        <ColumnDirective field="StartDate" headerText="Start Date" width="130" />
+        <ColumnDirective field="Duration" headerText="Duration" width="110" />
+      </ColumnsDirective>
+    </ColumnDirective>
+  </ColumnsDirective>
+</GanttComponent>
+```
+
+### Behavior
+
+- Each child column keeps its own settings. Sorting, filtering, resizing, reordering, editing, formatting, and visibility apply to that column only.
+- Stacked headers can nest more than one level. Add another group inside a group.
+- Child columns that set `allowEditing`, `allowSorting`, or `allowFiltering` use those settings as usual.
+- Use `Edit`, `Filter`, `Sort`, `Reorder`, `Resize`, and `Selection` when the grouped columns need those actions. Inject them in `<Inject services={[...]} />`.
+- Touch devices show the same grouped structure as desktop.
+
+---
+
 ## Column Spanning
 
 Make a cell span across multiple columns using `colSpanAttributes` on `ColumnDirective`:

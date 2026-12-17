@@ -1,6 +1,6 @@
 ---
 name: syncfusion-react-modern-rich-text-editor
-description: Implement the Syncfusion React Modern Rich Text Editor (RichTextEditorUIComponent) for WYSIWYG rich content editing. Use this skill for editor setup, toolbar and quick toolbar configuration, custom toolbar items, inline and block formatting, fonts and colors, lists and checklists, tables, hyperlinks, images and remote image upload, slash commands, collapsible sections, keyboard shortcuts, editor events, and command-based programmatic control in React applications.
+description: Implement the Syncfusion React Modern Rich Text Editor (RichTextEditorUIComponent) for WYSIWYG rich content editing. Use this skill for editor setup, toolbar and quick toolbar configuration, custom toolbar items, inline and block formatting, fonts and colors, lists and checklists, tables, hyperlinks, images and remote image upload, slash commands, emoji picker and mentions, collapsible sections, video and audio, find and replace, print, source code view, import and export, AI Assist, comments, track changes, version history, real-time collaboration, extensions and presets, keyboard shortcuts, paste cleanup, localization, editor events, and command-based programmatic control in React applications.
 metadata:
   author: "Syncfusion Inc"
   version: "34.1.29"
@@ -28,6 +28,12 @@ The Modern Rich Text Editor provides:
 - **Tables** - Insert, row and column operations, header rows, cell formatting, and resize handles
 - **Links** - Auto-linking on paste, protocol normalization, an allow-list, and target configuration
 - **Images** - Local and URL insertion, Blob or Base64 save formats, dimensions, display modes, and server-side upload pipelines
+- **Media** - Images, video, and audio with upload endpoints, quick toolbars, and file events
+- **Smart editing** - Slash commands, emoji picker, and `@` mentions with local or remote data
+- **Editor tools** - Find and replace, print, source code view, word count, full screen, resize, and Word/PDF import and export
+- **AI Assist** - AI chat sidebar, quick actions, providers, and `executeAIPrompt`
+- **Collaboration** - Comments, track changes, version history, and Yjs real-time editing
+- **Extensions** - `basicExtension` and `standardExtension` presets, optional extensions, and custom extensions
 - **Fluent command API** - A `commands()` builder for programmatic control, mirrored by toolbar clicks
 - **Events** - Lifecycle, focus, content change, and cancelable pre-action hooks
 
@@ -56,6 +62,14 @@ The Modern Rich Text Editor provides:
 - `toolbarSettings.keyBindings` for custom shortcut combinations
 
 ### Inline Formatting
+📄 **Read:** [references/text-formatting.md](references/text-formatting.md)
+- Setup rules and the feature map for text formatting extensions
+- Bold, Italic, Underline, Strikethrough, and Inline Code, including Markdown-style auto-format
+- Subscript, Superscript, Uppercase, and Lowercase
+- Font family, font size, font color, background color, and line height
+- Clear formatting
+- Format Painter with `formatPainterSettings`, once and sticky modes, and `Alt+Shift+C` / `Alt+Shift+V`
+
 📄 **Read:** [references/formatting.md](references/formatting.md)
 - All 14 inline formats with their toolbar identifiers
 - `fontFamily`, `fontSize`, `fontColor`, and `backgroundColor` configuration
@@ -84,6 +98,14 @@ The Modern Rich Text Editor provides:
 - `ToggleCollapsiblePayload` with `triggerType` and `level`
 - Slash-command-only reachability and indentation shortcuts
 
+📄 **Read:** [references/block-formatting.md](references/block-formatting.md)
+- Setup rules and the feature map for block-level extensions
+- Headings and paragraphs through the `format` property
+- Blockquote, callout, code block (`codeBlockSettings`, languages, syntax highlighting), and collapsible blocks
+- Text alignment
+- Indent and outdent with `indentOutdentExtension` and `interactionSettings.enableTabKeyIndent`
+- Horizontal line (`HorizontalLine`) and the `horizontalRule()` command
+
 ### Lists
 📄 **Read:** [references/lists.md](references/lists.md)
 - `listSettings` with `numberFormatListItems`, `bulletFormatListItems`, and `checklistType`
@@ -94,6 +116,12 @@ The Modern Rich Text Editor provides:
 - Keyboard shortcuts for lists and indentation
 
 ### Table
+📄 **Read:** [references/tables.md](references/tables.md)
+- Required extension, toolbar items, and `tableSettings` reference
+- Table quick toolbar, rows and columns, header row and header column
+- Merge and split cells, cell background color, and cell alignment
+- Table styles, table properties and cell properties dialogs, and column resize
+
 📄 **Read:** [references/table.md](references/table.md)
 - Insert table via toolbar, slash command, and `Ctrl+Shift+E`
 - The 3×10 insert grid and the Insert Table dialog limits
@@ -122,6 +150,24 @@ The Modern Rich Text Editor provides:
 - Renaming images on the server and `onFileUploadSuccess`
 - Authenticated uploads via `onFileUploading` request headers
 
+### Media
+📄 **Read:** [references/media.md](references/media.md)
+- Images, video, and audio with `imageSettings`, `videoSettings`, and `audioSettings`
+- Image, video, and audio quick toolbars and the `commands().image()`, `video()`, and `audio()` builders
+- Upload paths, request format, expected response, `removeUrl`, and file events
+- Authenticated uploads, extra form fields, and upload restrictions
+
+📄 **Read:** [references/file-upload.md](references/file-upload.md)
+- Upload overview and basic setup
+- Event argument classes: `FileUploadingEventArgs`, `FileUploadSuccessEventArgs`, `FileUploadFailedEventArgs`, `FileSelectedEventArgs`, `FileRemovingEventArgs`, `BeforeFileUploadEventArgs`, `BeforeFileDropEventArgs`
+
+### Smart Editing
+📄 **Read:** [references/smart-editing.md](references/smart-editing.md)
+- Required extensions for slash commands, emoji, and mentions
+- `slashCommandSettings`, built-in slash items, and custom items with `itemSelect`
+- `emojiSettings`, toolbar, slash, and colon entry points, and custom emoji sets
+- `mentionSettings`, local data source and fields, templates, remote search, and mention events
+
 ### Slash Command
 📄 **Read:** [references/features.md](references/features.md)
 - Enabling the popup with `slashCommandSettings.enable`
@@ -132,12 +178,58 @@ The Modern Rich Text Editor provides:
 - The `itemSelect` event, `SlashCommandItemSelectArgs`, and `cancel`
 - Caret restoration, filtering, and lifecycle behaviour
 
+### Editor Tools
+📄 **Read:** [references/tools.md](references/tools.md)
+- Find and Replace, Print, and Source Code view
+- Word and character count with `counterSettings`
+- Full-screen mode and the resizable editor with `resizeSettings`
+- Import and export with `importExportSettings`, the Word/PDF service contract, and programmatic export
+
+### AI Assist
+📄 **Read:** [references/ai-assist.md](references/ai-assist.md)
+- Extension, toolbar items, and provider setup
+- `aiAssistSettings` reference and secure backend proxy patterns
+- Quick actions, models, skills, connectors, prompt suggestions, chat history, and attachments
+- `executeAIPrompt` and AI Assist events
+
+### Collaboration
+📄 **Read:** [references/collaboration.md](references/collaboration.md)
+- Comments with `commentSettings`, providers, permissions, and `ui.comment`
+- Track changes with `trackChangesSettings` and `ui.trackChanges`
+- Version history with storages, auto snapshots, retention, and `ui.versionHistory`
+- Real-time editing with Yjs and `collaborationSettings`, remote cursors, and per-document rooms
+
+### Editor Value and Configuration
+📄 **Read:** [references/editor-value.md](references/editor-value.md)
+- `valueFormat` (HTML, JSON, Markdown), the `EditorDocument` JSON shape, setting and reading content
+- `save()`, `selectionChanged`, controlled vs uncontrolled React patterns
+- Form submission with `enableFormSupport`, `enablePersistence`, security and sanitization
+- Paste cleanup with `pasteCleanupSettings`
+
+📄 **Read:** [references/editor-configuration.md](references/editor-configuration.md)
+- `interactionSettings`, undo and redo, `dialogSettings`, and `sidebarSettings`
+- `keyBindings`, fixed keys, intercepting shortcut commands, and `beforeKeyAction`
+- Accessibility, localization with `L10n.load`, and right-to-left support
+- Localization key groups for slash menu items, tables and cell properties, media playback, source code, import and export messages, find and replace, track changes, version history, comments, AI Assist, and collaboration
+
+### Extensions
+📄 **Read:** [references/extensions.md](references/extensions.md)
+- How the `extensions` property works, `basicExtension` and `standardExtension` presets
+- Optional extensions, always-on core, and the built-in extensions reference
+- Toolbar item, slash menu item, and quick toolbar to extension maps
+- Custom extensions with `editorDefineExtension` and `editorDefineUIExtension`
+
 ### Events
+📄 **Read:** [references/events.md](references/events.md)
+- `beforeCommandExecute`, `commandExecuted`, and `beforeKeyAction`
+- Dialog, file upload, paste cleanup, import and export, resize, sidebar, AI Assist, and format painter events
+- Settings-level events for emoji, code block, mention, comment, track changes, and version history
+
 📄 **Read:** [references/editor-events.md](references/editor-events.md)
 - Lifecycle: `created`, `destroyed`
 - Focus: `focus`, `blur`
 - Content: `change` with `args.action` and `args.affectedNodes`
-- Action hooks: `actionBegin` and `actionComplete`
+- Command hooks: `beforeCommandExecute` and `commandExecuted`
 - Settings-level events: `itemClicked`, `updatedToolbarStatus`, `itemSelect`
 - Image upload events: `onFileUploading`, `onFileUploadSuccess`
 
@@ -148,6 +240,17 @@ The Modern Rich Text Editor provides:
 - `getText()`, `updateToolbarItems()`, and `refresh()`
 - Imperative settings access such as `toolbarSettings.type` and `listSettings.checklistType`
 - Payload types: `ColorCommand`, `CodeBlockCommand`, `CalloutCommand`, `ToggleCollapsiblePayload`
+
+📄 **Read:** [references/methods-and-commands.md](references/methods-and-commands.md)
+- Method reference and `commands()` builders by feature, including link, table, image, video, audio, and insert content
+- Builder method to reported command name mapping
+- `editor.ui` feature APIs, `getHtml`, `getDocument`, `getMarkdown`, `save`, `reset`, `focusIn`, `selectRange`, and `closeDialog`
+
+### Use-Case Recipes
+📄 **Read:** [references/use-case-recipes.md](references/use-case-recipes.md)
+- Comment input, blog or CMS editor, email composer, and notes app with Markdown and auto-save
+- Full document editor, collaborative review, Yjs real-time editor, and AI writing assistant
+- Read-only viewer, form field with validation, and custom toolbar button, slash item, and command
 
 ### API Reference
 📄 **Read:** [references/](references/)
@@ -260,8 +363,8 @@ const toolbarSettings = {
 
 ```tsx
 <RichTextEditorUIComponent
-    actionBegin={(args: any) => {
-        if (args.action) {
+    beforeCommandExecute={(args: any) => {
+        if (args.command) {
             args.cancel = true;
         }
     }}
@@ -293,6 +396,22 @@ const toolbarSettings = {
 | `linkSettings` | `LinkSettingsModel` | `linkOnPaste`, `defaultTarget`, `autoPrependProtocol`, `defaultProtocol`, `allowedProtocols` |
 | `tableSettings` | `TableSettingsModel` | `resize` (default: `true`) |
 | `listSettings` | `ListSettingsModel` | `numberFormatListItems`, `bulletFormatListItems`, `checklistType` |
+| `extensions` | `EditorExtension[]` | Presets (`basicExtension`, `standardExtension`) and individual extensions that enable features |
+| `enableFormSupport` | `boolean` | Creates a hidden textarea for HTML form submission and `reset()` |
+| `pasteCleanupSettings` | `PasteCleanupSettingsModel` | Paste filtering, such as `allowedStyleProps` |
+| `codeBlockSettings` | `CodeBlockSettingsModel` | Code block languages and `languageChange` |
+| `videoSettings` / `audioSettings` | `VideoSettingsModel` / `AudioSettingsModel` | Video and audio upload, size, and quick toolbar configuration |
+| `emojiSettings` / `mentionSettings` | `EmojiSettingsModel` / `MentionSettingsModel` | Emoji picker set and mention data source, templates, and events |
+| `counterSettings` / `resizeSettings` / `importExportSettings` | `CounterSettingsModel` / `ResizeSettingsModel` / `ImportExportSettingsModel` | Word count, editor resize, and Word/PDF import and export |
+| `interactionSettings` / `dialogSettings` / `sidebarSettings` | `InteractionSettingsModel` / `DialogSettingsModel` / `SidebarSettingsModel` | Interaction behavior, dialogs, and sidebar panels |
+| `aiAssistSettings` | `AIAssistSettingsModel` | AI Assist provider, quick actions, models, and attachments |
+| `commentSettings` / `trackChangesSettings` / `versionHistorySettings` / `collaborationSettings` | `CommentSettingsModel` / `TrackChangesSettingsModel` / `VersionHistorySettingsModel` / `CollaborationSettingsModel` | Comments, track changes, version history, and Yjs real-time editing |
+| `readOnly` / `enabled` | `boolean` | Read-only mode (content-changing toolbar items disabled) and enabling or disabling the editor |
+| `width` / `height` / `cssClass` / `htmlAttributes` | `string \| number` / `string \| number` / `string` / `{ [key: string]: string }` | Editor size, root CSS classes, and attributes set on the root element |
+| `locale` / `enableRtl` | `string` / `boolean` | Culture for localized strings and right-to-left layout |
+| `undoRedoSteps` / `undoRedoTimer` | `number` | History depth and the idle time that groups edits into one undo step |
+| `keyBindings` | `RichTextEditorUIModel['keyBindings']` | Custom keyboard shortcuts for editor actions |
+| `allowedCssProperties` | `string[]` | Inline CSS properties kept when parsing `value`, `insertContent`, and pasted content |
 | `fontFamily` | `FontFamilyModel` | Custom font names for the `FontName` dropdown |
 | `fontSize` | `FontSizeModel` | Custom sizes for the `FontSize` dropdown |
 | `fontColor` | `FontColorModel` | Foreground color picker configuration (`default`, `mode`, `columns`, `modeSwitcher`) |
@@ -307,5 +426,9 @@ const toolbarSettings = {
 **Note-Taking App** - Implement personal notes with formatting toolbars, checklists, and keyboard-first navigation
 
 **Form Input** - Capture rich text submissions with controlled value, character-aware configuration, and auto-save
+
+**Collaborative Review** - Combine comments, track changes, version history, and Yjs real-time editing for team document review
+
+**AI Writing Assistant** - Add AI Assist with quick actions and a secure backend proxy for drafting and rewriting content
 
 **Link and Media Workflows** - Centralize media storage with remote upload endpoints, authenticated uploads, and protocol-restricted links

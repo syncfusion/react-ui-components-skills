@@ -22,11 +22,15 @@ The `blockQuote` command does not require a payload. It toggles a blockquote on 
 | --- | --- | --- | --- |
 | `blockQuote` | — | `Quote` | `Blockquote` |
 
-Add the `Quote` toolbar item alongside the other block-format buttons, and add `Blockquote` to `slashCommandSettings.items` if you want to expose it through the slash-command popup as well.
+Add the `Quote` toolbar item alongside the other block-format buttons, and add `Blockquote` to `slashCommandSettings.items` (with `slashCommandExtension` loaded) if you want to expose it through the slash-command popup as well.
 
 ```tsx
 import * as React from 'react';
-import { RichTextEditorUIComponent, Inject, SlashCommand } from '@syncfusion/ej2-react-richtexteditor-ui';
+import { RichTextEditorUIComponent, standardExtension } from '@syncfusion/ej2-react-richtexteditor-ui';
+
+// quoteExtension (Quote toolbar item, Blockquote slash item) is part of basicExtension;
+// slashCommandExtension, alignmentExtension and codeBlockExtension are part of standardExtension.
+const extensions = [standardExtension];
 
 const toolbarSettings = {
     items: [
@@ -38,19 +42,17 @@ const toolbarSettings = {
 };
 
 const slashCommandSettings = {
-    enable: true,
     items: ['Blockquote']
 };
 
 function App() {
     return (
         <RichTextEditorUIComponent
+            extensions={extensions}
             toolbarSettings={toolbarSettings}
             slashCommandSettings={slashCommandSettings}
             placeholder='Quote a passage...'
-        >
-            <Inject services={[SlashCommand]} />
-        </RichTextEditorUIComponent>
+        />
     );
 }
 
@@ -59,18 +61,17 @@ export default App;
 
 ## Exposing Block Quote Through the Slash Command
 
-To expose the same block formats through the slash-command popup, set `slashCommandSettings.enable` to `true` and list the matching entries in `slashCommandSettings.items`. The popup reuses the toolbar identifiers for formats that share a name and adds dedicated entries for the callout variants and collapsible headings.
+To expose the same block formats through the slash-command popup, load `slashCommandExtension` (part of `standardExtension`) and list the matching entries in `slashCommandSettings.items`. The popup reuses the toolbar identifiers for formats that share a name and adds dedicated entries for the callout variants and collapsible headings.
 
 ```tsx
 import * as React from 'react';
-import { RichTextEditorUIComponent, Inject, SlashCommand } from '@syncfusion/ej2-react-richtexteditor-ui';
+import { RichTextEditorUIComponent, standardExtension } from '@syncfusion/ej2-react-richtexteditor-ui';
 
 const toolbarSettings = {
     items: ['Formats', 'Alignment', 'Quote', 'CodeBlock', 'HorizontalLine', 'Callout']
 };
 
 const slashCommandSettings = {
-    enable: true,
     items: [
         'Paragraph',
         'Heading 1', 'Heading 2', 'Heading 3', 'Heading 4',
@@ -85,18 +86,17 @@ const slashCommandSettings = {
 function App() {
     return (
         <RichTextEditorUIComponent
+            extensions={[standardExtension]}
             toolbarSettings={toolbarSettings}
             slashCommandSettings={slashCommandSettings}
             placeholder='Type something...'
-        >
-            <Inject services={[SlashCommand]} />
-        </RichTextEditorUIComponent>
+        />
     );
 }
 
 export default App;
 ```
 
-Slash command is a standalone module. If you skip injecting it, the editor renders without the Slash command capability even when `slashCommandSettings.enable` is `true`. See [features.md](features.md) for the full slash command setup and its `itemSelect` event.
+The slash-command popup appears only when `slashCommandExtension` is loaded. See [features.md](features.md) for the full slash command setup and its `itemSelect` event.
 
-For the other block formats see [codeblock.md](codeblock.md), [callout.md](callout.md), [collapsible.md](collapsible.md), and [toolbar.md](toolbar.md#block-format-toolbar-items).
+For the other block formats see [codeblock.md](codeblock.md), [callout.md](callout.md), [collapsible.md](collapsible.md), and [toolbar.md](toolbar.md#built-in-toolbar-items-and-the-extension-each-needs).

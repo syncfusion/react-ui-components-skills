@@ -1,675 +1,362 @@
-# Links in React Modern Rich Text Editor
+# Links in the React Modern Rich Text Editor
+
+How to insert, edit, open, copy and remove hyperlinks, configure `linkSettings` (target, protocol handling,
+link-on-paste, allowed protocols), drive links from code with `commands().link()`, and enforce link policies.
 
 ## Table of Contents
-- [Link Settings](#link-settings)
-- [1. Paste Link as Text](#1-paste-link-as-text)
-- [2. Always Open Link in New Tab](#2-always-open-link-in-new-tab)
-- [3. Configure Available Protocols](#3-configure-available-protocols)
-- [4. Default Protocol](#4-default-protocol)
-- [5. Configure Allowed Protocols](#5-configure-allowed-protocols)
-- [Built-in Entries](#built-in-entries)
-- [Adding sms or ftp](#adding-sms-or-ftp)
-- [Restricting to a Single Protocol](#restricting-to-a-single-protocol)
-- [Link Quick Toolbar](#link-quick-toolbar)
-- [Available Items](#available-items)
-- [Built-in Items](#built-in-items)
-- [Default Configuration](#default-configuration)
-- [Default-Link Toolbar Surface](#default-link-toolbar-surface)
-- [Customizing the Items](#customizing-the-items)
-- [Link Quick Toolbar Behaviour](#link-quick-toolbar-behaviour)
-- [Keyboard Shortcut](#keyboard-shortcut)
+- [Required extension and items](#required-extension-and-items)
+- [Insert a link (dialog)](#insert-a-link-dialog)
+- [Link quick toolbar: open, copy, edit, remove](#link-quick-toolbar-open-copy-edit-remove)
+- [linkSettings reference](#linksettings-reference)
+- [Security: allowedProtocols](#security-allowedprotocols)
+- [Link on paste](#link-on-paste)
+- [Programmatic links: commands().link()](#programmatic-links-commandslink)
+- [Keyboard shortcut](#keyboard-shortcut)
+- [Events](#events)
+- [Common use cases](#common-use-cases)
+- [Pitfalls and troubleshooting](#pitfalls-and-troubleshooting)
 
-The **Link Settings** govern how hyperlinks are created, normalized, and validated inside the editable area — covering automatic link creation when a URL is pasted over selected text, the default target applied to newly created links, protocol normalization for URLs that lack one, and the allow-list of accepted URL protocols. Alongside those settings, the **Link Quick Toolbar** provides the contextual popup that opens when the caret enters an `<a>` element.
+## Required extension and items
 
-- [API Reference](#api-reference)
-## Link Settings
+| What | Value |
+| --- | --- |
+| Extension | `linkExtension` (included in `basicExtension` and `standardExtension`) |
+| Toolbar item | `'Link'` (already in the default toolbar) |
+| Quick toolbar | `quickToolbarSettings.link`: `'Open'`, `'Copy'`, `'Edit'`, `'Remove'`, `'|'` |
+| Slash command item | `'Link'` (in the default `slashCommandSettings.items`; needs `slashCommandExtension`) |
+| Command builder | `editorRef.current.commands().link()` |
+| Shortcut action | `link` (default `ctrl+k`, Cmd+K on macOS) |
 
-`linkSettings` is wired through `RichTextEditorUIComponent.linkSettings` and has five properties:
-
-| Property | Type | Default | Purpose |
-| --- | --- | --- | --- |
-| `linkOnPaste` | `boolean` | `true` | When `true`, pasting a URL over selected text converts it into a link. |
-| `defaultTarget` | `string` | `'_blank'` | Default `target` applied to newly created links (`''`, `'_self'`, `'_blank'`, `'_parent'`, `'_top'`). |
-| `autoPrependProtocol` | `boolean` | `true` | When `true`, prepends `defaultProtocol` to URLs that do not contain one. |
-| `defaultProtocol` | `string` | `'https'` | Protocol prepended when `autoPrependProtocol` is `true` and the URL has no protocol. Must be present in `allowedProtocols`. |
-| `allowedProtocols` | `string[]` | `['http', 'https', 'mailto', 'tel']` | Allow-list for accepted URL protocols. URLs whose protocol is outside this list are rejected. |
+Because `basicExtension` is loaded when `extensions` is empty, links work with no `extensions` prop at all.
 
 ```tsx
 import * as React from 'react';
-import { RichTextEditorUIComponent } from '@syncfusion/ej2-react-richtexteditor-ui';
+import { RichTextEditorUIComponent, ToolbarSettingsModel } from '@syncfusion/ej2-react-richtexteditor-ui';
 
-const toolbarSettings = {
-    items: [
-        'Undo', 'Redo', '|',
-        'Bold', 'Italic', 'Underline', '|',
-        'Link', 'Image', 'Table'
-    ]
-};
-
-const linkSettings = {
-    autoPrependProtocol: true,
-    defaultProtocol: 'https',
-    allowedProtocols: ['http', 'https', 'mailto', 'tel'],
-    defaultTarget: '_blank'
-};
+const toolbarSettings: ToolbarSettingsModel = { items: ['Bold', 'Italic', '|', 'Link'] };
 
 function App() {
-    return (
-        <RichTextEditorUIComponent
-            toolbarSettings={toolbarSettings}
-            linkSettings={linkSettings}
-            placeholder='Type something...'
-        />
-    );
+    return <RichTextEditorUIComponent toolbarSettings={toolbarSettings} />;
 }
 
 export default App;
 ```
 
-> If `defaultProtocol` is **not** present in `allowedProtocols`, the editor logs a warning and silently falls back to the first entry of `allowedProtocols`. Add your default to the allow-list, or change `defaultProtocol` to one that already exists.
+Theme CSS (in `App.css` or `index.css`):
 
-## 1. Paste Link as Text
-
-`linkSettings.linkOnPaste` controls what happens when the user pastes a URL over a non-collapsed text selection inside the editor.
-
-| Value | Behavior |
-| --- | --- |
-| `true` (default) | The pasted URL replaces the selection and is converted into a hyperlink. The link uses the editor's `defaultTarget`, `defaultProtocol`, and `autoPrependProtocol` settings. |
-| `false` | The pasted URL replaces the selection as plain text. No `<a>` element is created. |
-
-`linkOnPaste` only triggers for **URL-like** payloads:
-
-- A URL with a protocol such as `https://example.com` or `mailto:foo@bar.com`.
-- A protocol-less host such as `www.example.com` or `example.com/path`.
-- A relative URL starting with `/`, `?`, or `#`.
-
-A paste whose payload contains whitespace, or that is plain text with a URL inside it, is treated as a normal paste and is **not** auto-linked.
-
-```tsx
-import * as React from 'react';
-import { RichTextEditorUIComponent } from '@syncfusion/ej2-react-richtexteditor-ui';
-
-const toolbarSettings = {
-    items: [
-        'Undo', 'Redo', '|',
-        'Bold', 'Italic', 'Underline', '|',
-        'Link', 'Image', 'Table'
-    ]
-};
-
-const linkSettings = {
-    autoPrependProtocol: true,
-    defaultTarget: '_blank'
-};
-
-function App() {
-    return (
-        <RichTextEditorUIComponent
-            toolbarSettings={toolbarSettings}
-            linkSettings={linkSettings}
-            placeholder='Paste a URL to auto-link it...'
-        />
-    );
-}
-
-export default App;
+```css
+@import '../node_modules/@syncfusion/ej2-tailwind3-theme/styles/richtexteditor-ui/index.css';
 ```
 
-> When `autoPrependProtocol` is `true` and the pasted URL has no protocol, the editor prepends `defaultProtocol` (for example `https://`) before dispatching the `link` command.
+## Insert a link (dialog)
 
-## 2. Always Open Link in New Tab
+Select text and click **Link** (or press Ctrl+K / Cmd+K, or type `/` and choose **Link**). The link dialog has:
 
-`linkSettings.defaultTarget` sets the `target` attribute applied to hyperlinks the editor creates through the Insert-Link dialog or through `linkOnPaste`. The supported values mirror the standard HTML `target` attribute.
+- **Web address** (with a protocol dropdown listing `allowedProtocols` when `autoPrependProtocol` is `true`)
+- **Display text** (defaults to the selected text; when empty the URL is used)
+- **Title** (tooltip, written to the `title` attribute)
+- **Open in new window** checkbox (checked → `target="_blank"`; unchecked → `linkSettings.defaultTarget`)
 
-| Value | Behavior |
-| --- | --- |
-| `''` | No `target` attribute is set — the link navigates in the current browsing context. |
-| `'_self'` | Opens in the same browsing context (the default browser behavior). |
-| `'_blank'` (default) | Opens in a new tab or window. |
-| `'_parent'` | Opens in the parent browsing context, if any. |
-| `'_top'` | Opens in the topmost browsing context, breaking out of any nested frames. |
+The Insert button is blocked and the URL field gets the `e-error` class when the address is empty or uses a protocol
+that is not in `allowedProtocols`. When the cursor is already inside a link, the same shortcut/button opens the
+dialog pre-filled to edit that link (operation `'edit'`).
 
-The Insert-Link dialog exposes an **"Open link in new window"** checkbox. When checked, the new link gets `target="_blank"`. When unchecked, the link gets `linkSettings.defaultTarget`.
+## Link quick toolbar: open, copy, edit, remove
 
-```tsx
-<RichTextEditorUIComponent
-  linkSettings={{
-    defaultTarget: '_blank'
-  }}
-/>
-```
+When the cursor is inside a link, the link quick toolbar appears.
 
-## 3. Configure Available Protocols
-
-`linkSettings.autoPrependProtocol` and `linkSettings.defaultProtocol` work as a pair: when `autoPrependProtocol` is `true`, URLs typed into the Insert-Link dialog or pasted over a selection that lack a protocol are prefixed with `defaultProtocol` (for example `https://`). When `autoPrependProtocol` is `false`, the URL is left untouched and is inserted exactly as typed.
-
-| `autoPrependProtocol` | `defaultProtocol` | URL typed | URL stored as |
-| --- | --- | --- | --- |
-| `true` | `'https'` | `example.com/page` | `https://example.com/page` |
-| `true` | `'http'` | `example.com/page` | `http://example.com/page` |
-| `false` | `any` | `example.com/page` | `example.com/page` |
-| `true` | `any` | `https://example.com` | `https://example.com` (untouched) |
-
-The Insert-Link dialog renders a protocol dropdown next to the URL input when `autoPrependProtocol` is `true`. The dropdown is populated from `allowedProtocols`, and the initial selection is `defaultProtocol`. As the user types in the URL input, the dropdown auto-syncs to the protocol it can detect.
-
-```tsx
-<RichTextEditorUIComponent
-  linkSettings={{
-    autoPrependProtocol: true,
-    defaultProtocol: 'https'
-  }}
-/>
-```
-
-> Relative URLs that start with `/`, `?`, or `#` are never prepended — they are always inserted as typed.
-
-## 4. Default Protocol
-
-`linkSettings.defaultProtocol` selects which protocol is prepended to protocol-less URLs when `autoPrependProtocol` is `true`. It is also the initial selection in the Insert-Link dialog's protocol dropdown.
-
-The value must be one of the entries in `allowedProtocols` (matched case-insensitively). The editor logs a warning and falls back to `allowedProtocols[0]` if it cannot find a match.
-
-```tsx
-import * as React from 'react';
-import { RichTextEditorUIComponent } from '@syncfusion/ej2-react-richtexteditor-ui';
-
-const toolbarSettings = {
-    items: [
-        'Bold', 'Italic', 'Underline', '|',
-        'BulletList', 'NumberedList', '|',
-        'Link', 'Image', '|',
-        'Undo', 'Redo'
-    ]
-};
-
-const linkSettings = {
-    autoPrependProtocol: true,
-    defaultProtocol: 'https',
-    allowedProtocols: ['http', 'https', 'mailto', 'tel']
-} as any;
-
-function App() {
-    return (
-        <RichTextEditorUIComponent
-            toolbarSettings={toolbarSettings}
-            placeholder='Type something...'
-            linkSettings={linkSettings}
-        />
-    );
-}
-
-export default App;
-```
-
-## 5. Configure Allowed Protocols
-
-`linkSettings.allowedProtocols` is the allow-list applied to URL **validation** in two places:
-
-1. The Insert-Link dialog validates the URL input on every keystroke. A URL whose protocol is outside the allow-list is marked with the `e-error` CSS class, and the Insert / Update button refuses to submit.
-2. The `linkOnPaste` flow validates the pasted URL the same way. A URL whose protocol is outside the allow-list falls through to plain-text paste.
-
-Relative URLs (`/foo`, `?bar=1`, `#section`) skip protocol validation.
-
-### Built-in Entries
-
-The default allow-list is `['http', 'https', 'mailto', 'tel']`. These protocols cover the four link shapes the editor creates out of the box:
-
-| Entry | Use case |
-| --- | --- |
-| `http` | Plain HTTP URLs. |
-| `https` | Secure HTTP URLs. |
-| `mailto` | `mailto:user@example.com` links that open the user's mail client. |
-| `tel` | `tel:+15551234567` links that open the dialer. |
-
-### Adding `sms` or `ftp`
-
-Extend `allowedProtocols` to accept protocols that are not in the default allow-list. Each entry is matched case-insensitively against the protocol parsed from the URL.
-
-```tsx
-<RichTextEditorUIComponent
-  linkSettings={{
-    allowedProtocols: ['http', 'https', 'mailto', 'tel', 'sms', 'ftp'],
-    defaultProtocol: 'https'
-  }}
-/>
-```
-
-### Restricting to a Single Protocol
-
-To restrict the editor to one protocol, list only that protocol in `allowedProtocols`. The Insert-Link dialog's protocol dropdown collapses to that single entry, and `linkOnPaste` falls through to plain text for any other URL shape.
-
-```tsx
-import * as React from 'react';
-import { RichTextEditorUIComponent } from '@syncfusion/ej2-react-richtexteditor-ui';
-
-const toolbarSettings = {
-    items: [
-        'Undo', 'Redo', '|',
-        'Bold', 'Italic', 'Underline', '|',
-        'Link', 'Image', 'Table'
-    ]
-};
-
-const linkSettings = {
-    autoPrependProtocol: true,
-    allowedProtocols: ['https']
-};
-
-function App() {
-    return (
-        <RichTextEditorUIComponent
-            toolbarSettings={toolbarSettings}
-            linkSettings={linkSettings}
-            placeholder='Only HTTPS links allowed...'
-        />
-    );
-}
-
-export default App;
-```
-
-> Protocols that can execute scripts (`javascript:`, `data:`) are **not** included in the default allow-list. The editor never validates URLs whose protocol is outside `allowedProtocols` as a successful link — the URL is rejected at dialog validation and at `linkOnPaste`.
-
----
-
-## Link Quick Toolbar
-
-The **Link Quick Toolbar** is the contextual popup that opens when the caret enters an `<a>` element inside the editable area. It surfaces the most relevant link commands — Open, Copy, Edit, Remove — without requiring the user to reach for the main toolbar.
-
-It is wired through `quickToolbarSettings.link` on `RichTextEditorUIComponent`:
-
-```ts
-type LinkQuickToolbarItem = 'Open' | 'Copy' | 'Edit' | 'Remove' | '|' | CustomToolbarItem;
-```
-
-```tsx
-<RichTextEditorUIComponent
-  quickToolbarSettings={{
-    enable: true,
-    link: ['Open', 'Copy', 'Edit', 'Remove']
-  }}
-/>
-```
-
-By default, `quickToolbarSettings.link` is set to `['Open', 'Copy', 'Edit', 'Remove']`. To disable the Link Quick Toolbar without disabling the rest of the quick toolbar system, set `link: []` or `link: null` — the toolbar is only instantiated when `link` is a non-empty array.
-
-> See [toolbar.md](toolbar.md#quick-toolbar-settings) for the parent `quickToolbarSettings` shape, the `enable` master switch, and `appendTo` for clipping inside narrow containers.
-
-## Available Items
-
-The Link Quick Toolbar accepts the `LinkQuickToolbarItem` union, which narrows the available identifiers to the four link-specific commands plus a visual separator and any user-supplied custom item.
-
-### Built-in Items
-
-| Identifier | Behaviour |
-| --- | --- |
-| `Open` | Opens the link `href` in a new tab using `window.open(href, target  \| '_blank')`. The link's own `target` attribute is honored when present. |
-| `Copy` | Copies the link `href` to the clipboard as both `text/plain` and `text/html` (using `navigator.clipboard.write` with a `ClipboardItem`). |
-| `Edit` | Opens the Insert-Link dialog pre-filled with the link's current `href`, `text`, `title`, and `target` attributes. |
-| `Remove` | Unlinks the selection — removes the `<a>` wrapper but keeps the link's text content. |
-| `\|` | Visual separator used to split action groups inside the popup. |
-| `CustomToolbarItem` | A user-defined item routed through `toolbarSettings.itemClicked`. |
-
-### Default Configuration
-
-The default `link` array is:
-
-```ts
-link: ['Open', 'Copy', 'Edit', 'Remove']
-```
-
-The order is significant — items render left-to-right in the array order, separated visually by the popup's tip-pointer logic. To rearrange the buttons, supply the items in the order you want.
-
-### Default-Link Toolbar Surface
-
-The Link Quick Toolbar is **not** rendered until the caret enters an `<a>` element. The toolbar is governed by:
-
-- `quickToolbarSettings.enable` — master switch. When `false`, no quick toolbars (text, link, image, table) are rendered.
-- `quickToolbarSettings.link` — the items array. When empty or `null`, the link quick toolbar is not instantiated.
-- `toolbarSettings.enable` — when `false`, the Link Quick Toolbar is also disabled (it requires the main toolbar subsystem to be enabled).
-
-```tsx
-<RichTextEditorUIComponent
-  quickToolbarSettings={{
-    enable: true,
-    link: ['Open', 'Copy', 'Edit', 'Remove']
-  }}
-/>
-```
-
-> When `link` is configured, the toolbar is positioned directly above the link element using the same tip-pointer logic as the text quick toolbar (top-position collision flipping).
-
-### Customizing the Items
-
-`link` accepts any of the `LinkQuickToolbarItem` union members:
-
-| Item form | Example | Purpose |
+| Item | Action | Underlying `link` command operation |
 | --- | --- | --- |
-| Built-in identifier | `'Open'` | Use the editor's built-in handler. |
-| Custom item | `{ actionId: 'bookmark', id: 'bookmark', text: 'Bookmark link' }` | Wire a user-defined action that branches on `toolbarSettings.itemClicked`. |
-| Separator | `\|` | Visual divider between groups. |
+| `Open` | Opens the address with `window.open(href, target \|\| '_blank')` | `'open'` |
+| `Copy` | Copies the address to the clipboard (plain text and HTML) | `'copy'` |
+| `Edit` | Opens the link dialog for the current link | dialog, then `'edit'` |
+| `Remove` | Removes the link and keeps the text | `'remove'` |
+| `'|'` | Separator | - |
 
-The example below adds a custom "Bookmark" item alongside the four built-ins, then routes the click through `toolbarSettings.itemClicked`:
+Default: `['Open', 'Copy', 'Edit', 'Remove']`. Set `quickToolbarSettings.link` to change the order or drop items.
+Only the keys you set are replaced; `image`, `table`, etc. keep their defaults.
 
 ```tsx
-import { RichTextEditorUIComponent } from '@syncfusion/ej2-react-richtexteditor-ui';
-import React, { useRef } from 'react';
+import * as React from 'react';
+import { RichTextEditorUIComponent, RichTextEditorUIModel } from '@syncfusion/ej2-react-richtexteditor-ui';
 
-interface ClickedArgs {
-    item?: { id?: string; actionId?: string };
-    event?: Event;
+// QuickToolbarSettingsModel is not exported from the package; index the component model instead.
+const quickToolbarSettings: RichTextEditorUIModel['quickToolbarSettings'] = {
+    link: ['Open', 'Edit', '|', 'Remove']
+};
+
+function App() {
+    return <RichTextEditorUIComponent quickToolbarSettings={quickToolbarSettings} />;
 }
+
+export default App;
+```
+
+Note: the source doc comment on `quickToolbarSettings.link` mentions `'OpenLink'`, `'CopyLink'`, `'EditLink'`,
+`'RemoveLink'`, but the real values (type `LinkQuickToolbarItem` and the `@Property` default) are
+`'Open'`, `'Copy'`, `'Edit'`, `'Remove'`. Use the short names.
+
+Set `quickToolbarSettings.enable: false` to turn off all quick toolbars (link, image, table, ...).
+
+## linkSettings reference
+
+Source: `src/richtexteditor-ui/model/link-settings.ts`. Type: `LinkSettingsModel` (exported).
+
+| Property | Type | Default | Description |
+| --- | --- | --- | --- |
+| `linkOnPaste` | `boolean` | `true` | Pasting a single URL over selected text turns the selection into a link. When `false`, the URL is pasted as plain text. |
+| `defaultTarget` | `string` | `'_blank'` | Target for new links when the dialog's "Open in new window" box is unchecked, and for links created by paste. Values: `''`, `'_self'`, `'_blank'`, `'_parent'`, `'_top'`. |
+| `autoPrependProtocol` | `boolean` | `true` | Adds `defaultProtocol + '://'` to addresses without a protocol (for example `example.com`). Also shows the protocol dropdown in the dialog. |
+| `defaultProtocol` | `string` | `'https'` | Protocol prepended by `autoPrependProtocol`. Must be in `allowedProtocols`; otherwise a console warning is logged and the first allowed protocol is used. |
+| `allowedProtocols` | `string[]` | `['http', 'https', 'mailto', 'tel']` | Protocols accepted for link addresses. Other protocols are rejected. Relative URLs, query strings (`?`) and fragments (`#`) skip this check. Compared case-insensitively. |
+
+```tsx
+import * as React from 'react';
+import {
+    RichTextEditorUIComponent, LinkSettingsModel, ToolbarSettingsModel
+} from '@syncfusion/ej2-react-richtexteditor-ui';
+
+const linkSettings: LinkSettingsModel = {
+    defaultTarget: '_self',
+    linkOnPaste: false,
+    autoPrependProtocol: true,
+    defaultProtocol: 'https',
+    allowedProtocols: ['https', 'mailto']
+};
+
+const toolbarSettings: ToolbarSettingsModel = { items: ['Bold', 'Italic', '|', 'Link'] };
+
+function App() {
+    return <RichTextEditorUIComponent linkSettings={linkSettings} toolbarSettings={toolbarSettings} />;
+}
+
+export default App;
+```
+
+## Security: allowedProtocols
+
+`allowedProtocols` is the main guard against `javascript:`, `data:` and `vbscript:` links entered by users.
+
+Where it is enforced (verified in `src/extensions/link/link-module.ts`):
+- The link dialog (Insert/Update is blocked for a disallowed protocol).
+- Link-on-paste (a pasted URL with a disallowed protocol is inserted as plain text, never as a link).
+
+Where it is **not** enforced:
+- `commands().link()...apply()` calls from your code. The command builder passes the address straight to the
+  link plugin. Validate addresses yourself before calling it, or enforce a policy for every source in
+  `beforeCommandExecute` (see [Common use cases](#common-use-cases)).
+
+Independent of `allowedProtocols`, the editor's schema and HTML sanitizer strip `javascript:` / `vbscript:` links,
+`<script>` and `on*` attributes from loaded or source-edited HTML. Always sanitize again on the server; client-side
+checks can be bypassed.
+
+## Link on paste
+
+With `linkOnPaste: true`, the editor intercepts a paste whose clipboard text is a single URL-like token (no spaces):
+something starting with a protocol (`https:`, `mailto:`...), `www.`, `/`, `?`, `#`, or a bare domain such as
+`example.com/path`.
+
+- Selection not empty: the selected text becomes the link text.
+- Selection empty: the URL itself is inserted as linked text.
+- The link uses `defaultTarget`, and `autoPrependProtocol` / `defaultProtocol` are applied to protocol-less URLs.
+- Protocol not allowed, or `linkOnPaste: false`: the URL is inserted as plain text.
+
+Text that merely contains a URL among other words is pasted normally (no auto-link).
+
+## Programmatic links: commands().link()
+
+`commands()` returns the command executor; `link()` returns a `LinkCommandBuilder`. Every chain ends with `apply()`,
+which returns `Promise<CommandExecutedEventArgs>`.
+
+| Builder method | Parameter | Effect |
+| --- | --- | --- |
+| `url(value)` | `string` | Sets the address (`href` and `url`). |
+| `href(value)` | `string` | Sets the address. |
+| `text(value)` | `string` | Visible text of the link. |
+| `displayText(value)` | `string` | Alias of `text()`; wins over `text()` when both are set. |
+| `title(value)` | `string \| null` | `title` attribute. |
+| `target(value)` | `'_blank' \| '_self' \| string \| null` | `target` attribute. |
+| `operation(op)` | `'insert' \| 'edit' \| 'remove' \| 'open' \| 'copy'` | Default `'insert'`. |
+| `apply()` | - | Runs the `link` command. |
+
+There is no `rel()` builder method. The `link` command value type (`LinkCommand`) has a `rel` field, so set `rel`
+by changing `args.value.rel` in `beforeCommandExecute` (example below).
+
+```tsx
+import * as React from 'react';
+import { useRef } from 'react';
+import { RichTextEditorUIComponent, ToolbarSettingsModel } from '@syncfusion/ej2-react-richtexteditor-ui';
+
+const toolbarSettings: ToolbarSettingsModel = { items: ['Bold', 'Italic', '|', 'Link'] };
 
 function App() {
     const editorRef = useRef<RichTextEditorUIComponent>(null);
 
-    const handleItemClicked = (args: ClickedArgs): void => {
-        if (args.item && args.item.actionId === 'bookmark') {
-            // dispatch your bookmark logic here
-        }
+    // Insert at the current selection (or replace the selected text).
+    const insertLink = async () => {
+        const result = await editorRef.current?.commands().link()
+            .url('https://www.syncfusion.com')
+            .text('Syncfusion')
+            .title('Syncfusion home')
+            .target('_blank')
+            .apply();
+        console.log(result?.status); // 'success' | 'noop' | 'cancelled' | 'aborted' | 'failed'
+    };
+
+    // Update the link that contains the cursor.
+    const editLink = () => {
+        editorRef.current?.commands().link().operation('edit').url('https://help.syncfusion.com').apply();
+    };
+
+    // Remove the link at the cursor and keep its text.
+    const removeLink = () => {
+        editorRef.current?.commands().link().operation('remove').apply();
     };
 
     return (
-        <RichTextEditorUIComponent
-            ref={editorRef}
-            toolbarSettings={{
-                itemClicked: handleItemClicked
-            }}
-            quickToolbarSettings={{
-                enable: true,
-                link: [
-                    'Open', 'Copy',
-                    '|',
-                    {
-                        actionId: 'bookmark',
-                        id: 'bookmark',
-                        text: 'Bookmark',
-                        tooltipText: 'Bookmark this link'
-                    },
-                    '|',
-                    'Edit', 'Remove'
-                ]
-            }}
-        />
+        <>
+            <button onClick={insertLink}>Insert link</button>
+            <button onClick={editLink}>Edit link</button>
+            <button onClick={removeLink}>Remove link</button>
+            <RichTextEditorUIComponent ref={editorRef} toolbarSettings={toolbarSettings}
+                value="<p>Place the cursor here.</p>" />
+        </>
     );
 }
 
 export default App;
 ```
 
-For the `CustomToolbarItem` interface shape see [toolbar.md](toolbar.md#custom-toolbar-item-interface).
+Notes:
+- `insert` / `edit` do nothing when the address is empty.
+- `open` and `copy` need the address: `commands().link().operation('open').url(href).target('_blank').apply()`.
+- The selection must be inside the editor. If a toolbar/button outside the editor steals focus, the command still
+  runs against the editor's last selection, but test this for your layout.
 
-### Link Quick Toolbar Behaviour
+## Keyboard shortcut
 
-| Trigger | What happens |
+| Action key | Default | Behavior |
+| --- | --- | --- |
+| `link` | `ctrl+k` (Cmd+K on macOS) | Opens the link dialog; edits the link at the cursor if there is one |
+
+Override with the `keyBindings` property (`ctrl` maps to Cmd on macOS automatically):
+
+```tsx
+import * as React from 'react';
+import { RichTextEditorUIComponent, RichTextEditorUIModel } from '@syncfusion/ej2-react-richtexteditor-ui';
+
+// EditorKeyBindingMap is not exported from the package index; index the model type instead.
+const keyBindings: RichTextEditorUIModel['keyBindings'] = { link: 'ctrl+shift+k' };
+
+function App() {
+    return <RichTextEditorUIComponent keyBindings={keyBindings} />;
+}
+
+export default App;
+```
+
+## Events
+
+| Event | Relevance to links |
 | --- | --- |
-| Caret enters an `<a>` (mouseup or keyup) | The toolbar opens above the link element. |
-| Caret leaves an `<a>` | The toolbar closes. |
-| `Escape` key | The toolbar closes. |
-| Outside mouse-down | The toolbar closes. |
-| User clicks `Remove` | The link is unwrapped and the toolbar closes (the caret no longer sits in a link). |
-| User clicks `Edit` | The toolbar closes and the Insert-Link dialog opens pre-filled. |
-
-## Keyboard Shortcut
-
-| Action | Windows / Linux | macOS | Description |
-| :--- | :--- | :--- | :--- |
-| **Insert Link** | <kbd>Ctrl</kbd> + <kbd>K</kbd> | <kbd>⌘</kbd> + <kbd>K</kbd> | Opens the dialog to insert or edit a hyperlink. |
-
-## API Reference
-
-
-## LinkSettings
-
-**Configuration Class** — Configures the link settings of the RichTextEditor.
-
-### Properties
-
-#### `allowedProtocols` (string[])
-Specifies the list of allowed protocols for link URLs. URLs with a protocol outside this list are rejected. Relative URLs, query strings, and fragments skip this validation.  
-**Default:** `['http', 'https', 'mailto', 'tel']`
-
-#### `autoPrependProtocol` (boolean)
-Specifies whether to automatically prepend a protocol (such as https://) to URLs that do not contain one.  
-**Default:** `true`
-
-#### `defaultProtocol` (string)
-Specifies the protocol to prepend when `autoPrependProtocol` is enabled and the URL lacks a protocol.  
-**Default:** `'https'`
-
-#### `defaultTarget` (string)
-Specifies the default target for newly created links. Possible values: `''`, `'_self'`, `'_blank'`, `'_parent'`, `'_top'`.  
-**Default:** `'_blank'`
-
-#### `linkOnPaste` (boolean)
-Specifies whether pasting a URL over selected text converts it into a link.  
-**Default:** `true`
-
----
-
-## LinkSettingsModel
-
-**Interface** — Model for link settings configuration
-
-### Properties
-
-#### `allowedProtocols` (string[])
-Specifies the list of allowed protocols for link URLs. URLs with a protocol outside this list are rejected. Relative URLs, query strings, and fragments skip this validation.
-
-#### `autoPrependProtocol` (boolean)
-Specifies whether to automatically prepend a protocol (such as https://) to URLs that do not contain one.
-
-#### `defaultProtocol` (string)
-Specifies the protocol to prepend when `autoPrependProtocol` is enabled and the URL lacks a protocol.
-
-#### `defaultTarget` (string)
-Specifies the default target for newly created links. Possible values: `''`, `'_self'`, `'_blank'`, `'_parent'`, `'_top'`.
-
-#### `linkOnPaste` (boolean)
-Specifies whether pasting a URL over selected text converts it into a link.
-
----
-
-## LinkCommandBuilder
-
-**Builder Class** — Builder for link command with chainable URL/text options. Owns the link-command payload assembly and dispatch. The internal link module simply produces the building blocks (operation, href, displayText, target, title) and delegates the final mutation through this builder so all link-related actions route through one entry point.
-
-### Methods
-
-#### `apply() → void`
-Execute the link command and dispatch through the action pipeline.
-
-#### `displayText(displayValue: string) → this`
-Set the display text of the link. Alias for `text()`.
-
-| Parameter | Type | Description |
-|---|---|---|
-| `displayValue` | string | The display text value to set |
-
-#### `href(hrefValue: string) → this`
-Set the href for the link.
-
-| Parameter | Type | Description |
-|---|---|---|
-| `hrefValue` | string | The href value to set |
-
-#### `operation(mode: 'insert' | 'edit' | 'remove' | 'open' | 'copy') → this`
-Set the link operation mode. Default is `'insert'`. Pass `'edit'` to update an existing link, `'remove'` to unlink a selection, and `'open'` / `'copy'` for the matching Quick Toolbar actions.
-
-#### `source(event: MouseEvent | KeyboardEvent) → this`
-Capture the originating event so the action pipeline can forward it through `EditorController.process`. Optional for callers that only need a fire-and-forget mutation (e.g. `executeCommand('link', ...)`).
-
-| Parameter | Type | Description |
-|---|---|---|
-| `event` | MouseEvent \| KeyboardEvent | The source event |
-
-#### `target(targetValue: string | null) → this`
-Set the target attribute (e.g. `'_blank'`, `'_self'`).
-
-| Parameter | Type | Description |
-|---|---|---|
-| `targetValue` | string \| null | The target attribute value to set |
-
-#### `text(textValue: string) → this`
-Set the visible text of the link.
-
-| Parameter | Type | Description |
-|---|---|---|
-| `textValue` | string | The text value to set |
-
-#### `title(titleValue: string | null) → this`
-Set the title/tooltip attribute of the link.
-
-| Parameter | Type | Description |
-|---|---|---|
-| `titleValue` | string \| null | The title value to set |
-
-#### `url(urlValue: string) → this`
-Set the URL/href for the link. Alias for `href()` to match the public API expected from dialog consumers.
-
-| Parameter | Type | Description |
-|---|---|---|
-| `urlValue` | string | The URL value to set |
-
----
-
-## LinkQuickToolbarItem
-
-**Union Type** — Built-in items exposed by the Link Quick Toolbar.
-
-**Built-in values:**
-- `'OpenLink'` (or `'Open'`)
-- `'CopyLink'` (or `'Copy'`)
-- `'EditLink'` (or `'Edit'`)
-- `'RemoveLink'` (or `'Remove'`)
-- Separator (`''`)
-- `CustomToolbarItem`
-
----
-
-## API Reference
-
-## LinkSettings
-
-**Configuration Class** — Configures the link settings of the RichTextEditor.
-
-### Properties
-
-#### `allowedProtocols` (string[])
-Specifies the list of allowed protocols for link URLs. URLs with a protocol outside this list are rejected. Relative URLs, query strings, and fragments skip this validation.  
-**Default:** `['http', 'https', 'mailto', 'tel']`
-
-#### `autoPrependProtocol` (boolean)
-Specifies whether to automatically prepend a protocol (such as https://) to URLs that do not contain one.  
-**Default:** `true`
-
-#### `defaultProtocol` (string)
-Specifies the protocol to prepend when `autoPrependProtocol` is enabled and the URL lacks a protocol.  
-**Default:** `'https'`
-
-#### `defaultTarget` (string)
-Specifies the default target for newly created links. Possible values: `''`, `'_self'`, `'_blank'`, `'_parent'`, `'_top'`.  
-**Default:** `'_blank'`
-
-#### `linkOnPaste` (boolean)
-Specifies whether pasting a URL over selected text converts it into a link.  
-**Default:** `true`
-
----
-## LinkSettingsModel
-
-**Interface** — Model for link settings configuration
-
-### Properties
-
-#### `allowedProtocols` (string[])
-Specifies the list of allowed protocols for link URLs. URLs with a protocol outside this list are rejected. Relative URLs, query strings, and fragments skip this validation.
-
-#### `autoPrependProtocol` (boolean)
-Specifies whether to automatically prepend a protocol (such as https://) to URLs that do not contain one.
-
-#### `defaultProtocol` (string)
-Specifies the protocol to prepend when `autoPrependProtocol` is enabled and the URL lacks a protocol.
-
-#### `defaultTarget` (string)
-Specifies the default target for newly created links. Possible values: `''`, `'_self'`, `'_blank'`, `'_parent'`, `'_top'`.
-
-#### `linkOnPaste` (boolean)
-Specifies whether pasting a URL over selected text converts it into a link.
-
----
-## LinkCommandBuilder
-
-**Builder Class** — Builder for link command with chainable URL/text options. Owns the link-command payload assembly and dispatch. The internal link module simply produces the building blocks (operation, href, displayText, target, title) and delegates the final mutation through this builder so all link-related actions route through one entry point.
-
-### Methods
-
-#### `apply() → void`
-Execute the link command and dispatch through the action pipeline.
-
-#### `displayText(displayValue: string) → this`
-Set the display text of the link. Alias for `text()`.
-
-| Parameter | Type | Description |
-|---|---|---|
-| `displayValue` | string | The display text value to set |
-
-#### `href(hrefValue: string) → this`
-Set the href for the link.
-
-| Parameter | Type | Description |
-|---|---|---|
-| `hrefValue` | string | The href value to set |
-
-#### `operation(mode: 'insert' | 'edit' | 'remove' | 'open' | 'copy') → this`
-Set the link operation mode. Default is `'insert'`. Pass `'edit'` to update an existing link, `'remove'` to unlink a selection, and `'open'` / `'copy'` for the matching Quick Toolbar actions.
-
-#### `source(event: MouseEvent | KeyboardEvent) → this`
-Capture the originating event so the action pipeline can forward it through `EditorController.process`. Optional for callers that only need a fire-and-forget mutation (e.g. `executeCommand('link', ...)`).
-
-| Parameter | Type | Description |
-|---|---|---|
-| `event` | MouseEvent \| KeyboardEvent | The source event |
-
-#### `target(targetValue: string | null) → this`
-Set the target attribute (e.g. `'_blank'`, `'_self'`).
-
-| Parameter | Type | Description |
-|---|---|---|
-| `targetValue` | string \| null | The target attribute value to set |
-
-#### `text(textValue: string) → this`
-Set the visible text of the link.
-
-| Parameter | Type | Description |
-|---|---|---|
-| `textValue` | string | The text value to set |
-
-#### `title(titleValue: string | null) → this`
-Set the title/tooltip attribute of the link.
-
-| Parameter | Type | Description |
-|---|---|---|
-| `titleValue` | string \| null | The title value to set |
-
-#### `url(urlValue: string) → this`
-Set the URL/href for the link. Alias for `href()` to match the public API expected from dialog consumers.
-
-| Parameter | Type | Description |
-|---|---|---|
-| `urlValue` | string | The URL value to set |
-
----
-## LinkQuickToolbarItem
-
-**Union Type** — Built-in items exposed by the Link Quick Toolbar.
-
-**Built-in values:**
-- `'OpenLink'` (or `'Open'`)
-- `'CopyLink'` (or `'Copy'`)
-- `'EditLink'` (or `'Edit'`)
-- `'RemoveLink'` (or `'Remove'`)
-- Separator (`''`)
-- `CustomToolbarItem`
-
----
+| `beforeCommandExecute` | Raised for `args.command === 'link'` from the link dialog and the link quick toolbar actions (both reported as `source: 'dialog'`) and the API (`source: 'api'`, `isInteracted: false`). Note: link-on-paste is also reported with `source: 'api'` in this version, so do not use `source` alone to tell paste from code. `args.value` is the `LinkCommand` (`operation`, `href`/`url`, `displayText`/`text`, `title`, `target`, `rel`). Set `args.cancel = true` to stop it or change `args.value`. |
+| `commandExecuted` | After the `link` command: `status`, `documentChanged`, final `value`. |
+| `beforeDialogOpen` / `beforeDialogClose` | `args.source === 'Link'` for the link dialog. Cancelable. |
+
+## Common use cases
+
+### Force every link to open in a new tab with rel="noopener noreferrer"
+
+```tsx
+import * as React from 'react';
+import {
+    RichTextEditorUIComponent, BeforeCommandExecuteEventArgs, LinkSettingsModel
+} from '@syncfusion/ej2-react-richtexteditor-ui';
+
+const linkSettings: LinkSettingsModel = { defaultTarget: '_blank' };
+
+const beforeCommandExecute = (args: BeforeCommandExecuteEventArgs) => {
+    if (args.command === 'link' && (args.value.operation === 'insert' || args.value.operation === 'edit')) {
+        args.value = { ...args.value, target: '_blank', rel: 'noopener noreferrer' };
+    }
+};
+
+function App() {
+    return <RichTextEditorUIComponent linkSettings={linkSettings} beforeCommandExecute={beforeCommandExecute} />;
+}
+
+export default App;
+```
+
+### Allow only HTTPS links from any source (dialog, paste and API)
+
+```tsx
+import * as React from 'react';
+import {
+    RichTextEditorUIComponent, BeforeCommandExecuteEventArgs, LinkSettingsModel
+} from '@syncfusion/ej2-react-richtexteditor-ui';
+
+const linkSettings: LinkSettingsModel = { allowedProtocols: ['https'], defaultProtocol: 'https' };
+
+const isSafe = (href: string): boolean => /^https:\/\//i.test(href) || /^[/?#]/.test(href);
+
+const beforeCommandExecute = (args: BeforeCommandExecuteEventArgs) => {
+    if (args.command === 'link' && (args.value.operation === 'insert' || args.value.operation === 'edit')) {
+        const href = (args.value.href || args.value.url || '').trim();
+        if (!isSafe(href)) {
+            args.cancel = true; // covers commands().link() calls, which skip allowedProtocols
+        }
+    }
+};
+
+function App() {
+    return <RichTextEditorUIComponent linkSettings={linkSettings} beforeCommandExecute={beforeCommandExecute} />;
+}
+
+export default App;
+```
+
+### Same-tab internal links, no auto https
+
+```tsx
+const linkSettings: LinkSettingsModel = {
+    defaultTarget: '_self',
+    autoPrependProtocol: false // '/docs/intro' and 'page.html' are kept as typed
+};
+```
+
+### Allow phone and email links only
+
+```tsx
+const linkSettings: LinkSettingsModel = { allowedProtocols: ['mailto', 'tel'], defaultProtocol: 'mailto' };
+```
+
+### Disable auto-linking on paste
+
+```tsx
+const linkSettings: LinkSettingsModel = { linkOnPaste: false };
+```
+
+### Track links created by users
+
+```tsx
+const commandExecuted = (args: CommandExecutedEventArgs) => {
+    if (args.command === 'link' && args.status === 'success' && args.value.operation !== 'remove') {
+        console.log('Link saved by', args.source, args.value);
+    }
+};
+```
+
+## Pitfalls and troubleshooting
+
+- **Link button missing**: `toolbarSettings.items` replaces the whole toolbar; include `'Link'`. If you pass a
+  custom `extensions` array without `basicExtension`, add `linkExtension` explicitly.
+- **`defaultProtocol` not in `allowedProtocols`**: a console warning is logged and the first allowed protocol is used.
+- **Programmatic links bypass `allowedProtocols`**: validate in `beforeCommandExecute` or before calling `apply()`.
+- **Wrong quick toolbar names**: use `'Open' | 'Copy' | 'Edit' | 'Remove'`, not `'OpenLink'` etc.
+- **No `rel` builder**: set `rel` through `beforeCommandExecute` by replacing `args.value`.
+- **"Open in new window" unchecked still opens in a new tab**: unchecked means `defaultTarget`, which is `'_blank'`
+  by default. Set `defaultTarget: '_self'` (or `''`) to change that.
+- **Old API names do not exist**: there is no `Inject`, `Link` service, `insertLink` toolbar string,
+  `beforeCommandExecute`/`commandExecuted`, or `executeCommand('createLink')` in this editor. Use `'Link'`, `linkExtension`,
+  `beforeCommandExecute`/`commandExecuted` and `commands().link()`.

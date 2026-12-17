@@ -2,6 +2,8 @@
 
 The **Generative UI** feature in AI AssistView allows you to render dynamic tools and UI elements (charts, cards, custom components) directly within AI responses. This enables seamless integration of interactive components based on AI-generated responses.
 
+> **UG vs source:** `blockType`, `toolName` and `props` in response blocks are documented in the UG only; they are not declared in the source (`ToolUIConfig` with `toolName`/`template`/`handler`, `registerToolUI()`, `generativeUi` and `uiTemplates` are). Follow the UG block shape for `addPromptResponse({ blocks })`. For source-defined alternatives see [primitives/generative-ui-renderer.md](primitives/generative-ui-renderer.md) and `toolResultTemplates` in [tool-activity-display.md](tool-activity-display.md).
+
 ## Table of Contents
 - [Register Tools](#register-tools)
 - [Configure Tool Template and Handler](#configure-tool-template-and-handler)

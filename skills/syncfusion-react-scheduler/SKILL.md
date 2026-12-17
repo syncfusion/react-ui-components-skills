@@ -1,6 +1,6 @@
 ---
 name: syncfusion-react-scheduler
-description: "Implement Syncfusion React Scheduler component for calendar, event scheduling, and appointment management. Use this when building scheduling systems, calendar applications, booking systems, or time management interfaces. Covers all scheduler views (Day, Week, Month, Timeline, Agenda, Year), data binding, resource scheduling, recurring events, CRUD operations, drag-and-drop scheduling, customization, accessibility, and advanced features."
+description: "Implement Syncfusion React Scheduler component for calendar, event scheduling, and appointment management. Use this when building scheduling systems, calendar applications, booking systems, or time management interfaces. Covers all scheduler views (Day, Week, Month, Timeline, Agenda, Year), data binding, resource scheduling, recurring events, CRUD operations, drag-and-drop scheduling, customization, accessibility, and advanced features. Also trigger for event spacing, event placement (Exact or Slot), fixed resource rows, summary rows, summary columns, group summary, timeline zoom, undo and redo, scroll tracking with partner schedulers, and drag restriction with resources."
 metadata:
   author: "Syncfusion Inc"
   version: "34.1.29"
@@ -23,6 +23,14 @@ Use this skill when you need to:
 - **Work with timezones** - Display events in different timezones for global scheduling
 - **Customize event display** - Templates for events, cells, editor, tooltips, and styling
 - **Reserve event buffer time** - Preparation and recovery intervals before and after appointments with conflict detection
+- **Space events visually** - Gap, leading and trailing space between events and tracks, per Scheduler or per view
+- **Place events exactly or by slot** - Exact or Slot event placement in timeline and Month views
+- **Pin resource rows** - Fixed rows at the top of timeline views, with user pin and unpin
+- **Show totals** - Summary row, summary column, and group summary for vertical and timeline views
+- **Zoom timeline views** - Zoom presets with Ctrl + mouse wheel and pinch gestures
+- **Undo and redo changes** - Injectable UndoRedo module with history limit and keyboard shortcuts
+- **Keep schedulers in step** - Scroll tracking, scroll-to-target, and synchronized partner Schedulers
+- **Limit drag by resource** - Move an event in time only, or across resources only
 - **Highlight the current time** - Customized Current Time Indicator with configurable label visibility, date-range rendering, and appointment layering behavior
 - **Expose Scheduler to MCP-aware clients** - WebMCP Integration with registered tools for event creation and deletion driven by external MCP clients, with tool filtering, named tool sets, and configurable origin allowlist
 - **Export/print schedules** - Excel export, ICS calendar format, print functionality
@@ -112,6 +120,58 @@ When generating an EventBuffer sample:
 6. Add resources, dialogs, CSS, images, and drag/drop validation only when the requested workflow needs them; they are not EventBuffer prerequisites.
 
 Do not suggest EventBuffer for visual spacing alone or represent its reserved interval as a second event unless the user explicitly requests separate appointments. Use the complete guidance and validation checklist in the EventBuffer reference before presenting generated code.
+
+### EventSpacing
+📄 **Read:** [references/event-spacing.md](references/event-spacing.md)
+- Set `gap`, `leadingSpace`, and `trailingSpace` through `eventSpacing` on the Scheduler
+- Override the values for one view with `eventSpacing` on a `ViewDirective`
+- Know which views apply spacing: Day, Week, Work Week, Month, the all-day row, and the timeline views. Agenda, Year, and Month Agenda ignore it.
+- Use EventBuffer, not spacing, to reserve time that must take part in conflict detection
+
+### EventPlacement
+📄 **Read:** [references/event-placement.md](references/event-placement.md)
+- Choose `Exact` or `Slot` placement with `eventSettings.placement`
+- Override the mode for one view with `eventPlacement` on a `ViewDirective`
+- Apply placement in the timeline views and the Month view
+- Keep it separate from `spannedEventPlacement`, which decides where multi-day events are drawn
+
+### FixedRows
+📄 **Read:** [references/fixed-rows.md](references/fixed-rows.md)
+- Enable pinned resource rows with `group.fixedRows.enable` and inject `FixedRows` only when enabled
+- Map the initial fixed state with `fixedField` on the resource directive
+- Customize the separator with `showSeparator`, `separatorTemplate`, `separatorPanelTemplate`, and `separatorTimeTemplate`
+- Add user pin and unpin controls through `resourceHeaderTemplate`
+- Read the fixed rows with `getFixedResources()` and follow the `resourceFix`, `resourceFixed`, `resourceUnfix`, and `resourceUnfixed` action events
+
+### Summary Rows, Columns, and Group Summary
+📄 **Read:** [references/summary-rows-columns-and-group-summary.md](references/summary-rows-columns-and-group-summary.md)
+- Inject `Summary` and enable `summaryRow`, `summaryColumn`, or `groupSummary`
+- Set the time range of each cell with `cellUnit`; the allowed values differ between the row and the column
+- Fill the values in `renderSummaryCell` with `args.text`, using `args.startTime` and `args.endTime`
+- Handle clicks with `summaryCellClick`, and use `refreshSummary()` and `getSummaryCellDetails()`
+
+### TimelineZoom
+📄 **Read:** [references/timeline-zoom.md](references/timeline-zoom.md)
+- Define ordered zoom presets in `zoomLevels`, each with a unique `key`
+- Select the active preset with `zoomLevel`; users zoom with Ctrl + mouse wheel or a pinch gesture
+- Inject the timeline view services that the presets use
+
+### UndoRedo
+📄 **Read:** [references/undo-redo.md](references/undo-redo.md)
+- Inject `UndoRedo` and enable `undoRedoSettings` with `enable` and `historyLimit`
+- Call `undo()`, `redo()`, `undoAll()`, `redoAll()`, `clearUndoRedoHistory()`, and `getUndoRedoHistory()`
+- Enable `Ctrl + Z`, `Ctrl + Y`, and `Ctrl + Shift + Z` with `allowKeyboardInteraction`
+
+### ScrollTracker and Partner Schedulers
+📄 **Read:** [references/scroll-tracker.md](references/scroll-tracker.md)
+- Inject `ScrollTracker` to read and set scroll positions with `getScrollPosition()` and `setScrollPosition()`
+- Scroll to a date, resource, or event with `scrollToTarget()`
+- Keep two Schedulers in step with the `scrollChange` event and a guard flag
+
+### DragRestriction
+📄 **Read:** [references/drag-restriction.md](references/drag-restriction.md)
+- Set `eventDragRestriction` to `None`, `Resource`, or `Time` on the Scheduler
+- Apply the restriction only when the events are grouped with `group.resources`
 
 ### CustomCurrentTimeIndicatior
 📄 **Read:** [references/custom-current-time-indicator.md](references/custom-current-time-indicator.md)

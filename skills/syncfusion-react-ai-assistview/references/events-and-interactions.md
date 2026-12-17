@@ -494,13 +494,6 @@ const handlePromptChanged = (args: PromptChangedEventArgs) => {
         console.log('Command mode activated');
         showCommandSuggestions();
     }
-    
-    // Detect @mentions
-    const mentions = text.match(/@\w+/g);
-    if (mentions) {
-        console.log('Mentions detected:', mentions);
-        showMentionSuggestions(mentions);
-    }
 };
 ```
 
@@ -703,9 +696,6 @@ const handlePromptRequest = (args: PromptRequestEventArgs) => {
     if (prompt.startsWith('/')) {
         // Command handling
         handleCommand(prompt);
-    } else if (prompt.includes('@')) {
-        // Mention handling
-        handleMention(prompt);
     } else if (prompt.includes('?')) {
         // Question handling
         handleQuestion(prompt);

@@ -23,7 +23,7 @@
 
 The Modern Rich Text Editor ships a curated set of inline formats that apply character-level marks to the selected text without changing the surrounding block. The toolbar palette exposes these formats through built-in items, and the same formats are reachable from code through the fluent `commands()` builder.
 
-Every inline format is exposed through two equivalent surfaces — a toolbar click and the fluent `editorRef.current?.commands().<builder>().<setter>().apply()` chain. Both routes converge on the same `actionBegin` / `actionComplete` pipeline and share identical cancellation and history semantics.
+Every inline format is exposed through two equivalent surfaces — a toolbar click and the fluent `editorRef.current?.commands().<builder>().<setter>().apply()` chain. Both routes converge on the same `beforeCommandExecute` / `commandExecuted` pipeline and share identical cancellation and history semantics.
 
 - [API Reference](#api-reference)
 ## Available Inline Formats

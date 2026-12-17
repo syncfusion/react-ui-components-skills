@@ -15,6 +15,9 @@
 The Modern Rich Text Editor provides comprehensive table functionality that allows users to create, edit, and format tables within editor content. Tables can be inserted through multiple methods, and offer extensive configuration options for rows, columns, headers, cell formatting, and alignment. This reference document describes all supported table actions and configurable properties.
 
 - [API Reference](#api-reference)
+
+N> Tables are provided by `tableExtension`, which is part of `standardExtension` and not part of `basicExtension`. The samples in this reference load `standardExtension` through the `extensions` prop. With a smaller setup, add it explicitly, for example `[basicExtension, tableExtension]`. The `/table` slash entry also needs `slashCommandExtension` (part of `standardExtension`).
+
 ## Supported Actions
 
 ### Table Insertion
@@ -132,6 +135,7 @@ Use the `tableSettings` property to configure the default behavior and interacti
 
 ```tsx
 <RichTextEditorUIComponent
+  extensions={[standardExtension]}
   tableSettings={{
     resize: true
   }}
@@ -173,7 +177,7 @@ The following example demonstrates how to enable table support and perform commo
 
 ```tsx
 import * as React from 'react';
-import { RichTextEditorUIComponent } from '@syncfusion/ej2-react-richtexteditor-ui';
+import { RichTextEditorUIComponent, standardExtension } from '@syncfusion/ej2-react-richtexteditor-ui';
 
 const toolbarSettings = {
     items: ['Table']
@@ -186,6 +190,7 @@ const tableSettings = {
 function App() {
     return (
         <RichTextEditorUIComponent
+            extensions={[standardExtension]}
             toolbarSettings={toolbarSettings}
             tableSettings={tableSettings}
             placeholder='Type something ...'

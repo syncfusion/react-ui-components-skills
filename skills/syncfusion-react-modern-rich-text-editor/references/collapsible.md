@@ -22,14 +22,13 @@ All five entries funnel through the `collapsible` command with a `ToggleCollapsi
 
 ## Configuring Collapsible Headings
 
-Enable `slashCommandSettings` and list the five collapsible entries in `slashCommandSettings.items` to expose them through the popup. Each entry is a string identifier from `SlashCommandItems`.
+Load `slashCommandExtension` and `collapsibleExtension` (both part of `standardExtension`) and list the five collapsible entries in `slashCommandSettings.items` to expose them through the popup. Each entry is a string identifier from `SlashCommandItems`.
 
 ```tsx
 import * as React from 'react';
-import { RichTextEditorUIComponent, Inject, SlashCommand } from '@syncfusion/ej2-react-richtexteditor-ui';
+import { RichTextEditorUIComponent, standardExtension } from '@syncfusion/ej2-react-richtexteditor-ui';
 
 const slashCommandSettings = {
-    enable: true,
     items: [
         'Collapsible Paragraph',
         'Collapsible Heading 1',
@@ -42,11 +41,10 @@ const slashCommandSettings = {
 function App() {
     return (
         <RichTextEditorUIComponent
+            extensions={[standardExtension]}
             slashCommandSettings={slashCommandSettings}
             placeholder='Type / for collapsible sections...'
-        >
-            <Inject services={[SlashCommand]} />
-        </RichTextEditorUIComponent>
+        />
     );
 }
 
@@ -65,7 +63,7 @@ The `collapsible` command accepts a `ToggleCollapsiblePayload` (`{ triggerType: 
 | `Collapsible Heading 3` | `collapsible` | `{ triggerType: 'heading', level: 3 }` |
 | `Collapsible Heading 4` | `collapsible` | `{ triggerType: 'heading', level: 4 }` |
 
-Slash command is a standalone module. If you skip injecting it, the editor renders without the Slash command capability even when `slashCommandSettings.enable` is `true`. See [features.md](features.md) for the full slash command setup and its `itemSelect` event.
+The slash-command popup appears only when `slashCommandExtension` is loaded. See [features.md](features.md) for the full slash command setup and its `itemSelect` event.
 
 ## Indentation Shortcuts
 
@@ -74,4 +72,4 @@ Slash command is a standalone module. If you skip injecting it, the editor rende
 | **Indent** | <kbd>Tab</kbd> | <kbd>Tab</kbd> | Increases the indentation level of a list item or text. |
 | **Outdent** | <kbd>Shift</kbd> + <kbd>Tab</kbd> | <kbd>Shift</kbd> + <kbd>Tab</kbd> | Decreases the indentation level of a list item or text. |
 
-For the other block formats see [block-quote.md](block-quote.md), [callout.md](callout.md), [codeblock.md](codeblock.md), and [toolbar.md](toolbar.md#block-format-toolbar-items).
+For the other block formats see [block-quote.md](block-quote.md), [callout.md](callout.md), [codeblock.md](codeblock.md), and [toolbar.md](toolbar.md#built-in-toolbar-items-and-the-extension-each-needs).

@@ -10,11 +10,13 @@ A code block inserts a `<pre>` element at the current selection and tags it with
 
 ## Overview
 
+Code blocks are provided by `codeBlockExtension`, which is part of `standardExtension` and not part of `basicExtension`. The samples in this reference load `standardExtension` through the `extensions` prop. With a smaller setup, add it explicitly, for example `[basicExtension, codeBlockExtension]`.
+
 | Public surface | Identifier | Dispatched command |
 | --- | --- | --- |
 | Toolbar item | `CodeBlock` | `codeBlock` |
 
-The `CodeBlock` toolbar item is also accepted in the Text Quick Toolbar array — see [toolbar.md](toolbar.md#text-quick-toolbar-items).
+The `CodeBlock` toolbar item is also accepted in the Text Quick Toolbar array — see [toolbar.md](toolbar.md#quick-toolbars).
 
 ## Commands Support
 
@@ -28,7 +30,7 @@ Add the `CodeBlock` toolbar item next to the other block-format buttons to expos
 
 ```tsx
 import * as React from 'react';
-import { RichTextEditorUIComponent } from '@syncfusion/ej2-react-richtexteditor-ui';
+import { RichTextEditorUIComponent, standardExtension } from '@syncfusion/ej2-react-richtexteditor-ui';
 
 const toolbarSettings = {
     items: [
@@ -42,6 +44,7 @@ const toolbarSettings = {
 function App() {
     return (
         <RichTextEditorUIComponent
+            extensions={[standardExtension]}
             toolbarSettings={toolbarSettings}
             placeholder='Insert code snippets...'
         />
@@ -59,24 +62,42 @@ export default App;
 
 ## Custom Key Binding
 
-The default code block shortcut can be overridden through `toolbarSettings.keyBindings`:
+The default code block shortcut can be overridden through the component-level `keyBindings` property (it is not part of `toolbarSettings`). The action key is `code-block`:
 
 ```tsx
-const toolbarSettings = {
+import * as React from 'react';
+import {
+    RichTextEditorUIComponent, standardExtension, RichTextEditorUIModel, ToolbarSettingsModel
+} from '@syncfusion/ej2-react-richtexteditor-ui';
+
+const toolbarSettings: ToolbarSettingsModel = {
     items: [
         'Bold', 'Italic', 'Underline', 'Strikethrough', '|',
-        'BulletList', 'NumberedList', '|',
+        'NumberFormatList', 'BulletFormatList', '|',
         'Link', 'Image', 'Table', 'CodeBlock', '|',
         'Undo', 'Redo'
-    ],
-    keyBindings: {
-        link: 'ctrl+alt+k',
-        image: 'ctrl+alt+i',
-        'code-block': 'ctrl+shift+c'
-    }
-} as any;
+    ]
+};
+
+const keyBindings: RichTextEditorUIModel['keyBindings'] = {
+    link: 'ctrl+alt+k',
+    image: 'ctrl+alt+i',
+    'code-block': 'ctrl+shift+c'
+};
+
+function App() {
+    return (
+        <RichTextEditorUIComponent
+            extensions={[standardExtension]}
+            toolbarSettings={toolbarSettings}
+            keyBindings={keyBindings}
+        />
+    );
+}
+
+export default App;
 ```
 
-Modifiers and key values are separated with a `+` symbol. Supported modifier tokens are `ctrl`, `shift`, `alt`, and `meta`. The editor automatically updates the corresponding toolbar button tooltips and accessibility attributes to match your custom key bindings. See [toolbar.md](toolbar.md#configuring-keyboard-shortcuts) for the full set of built-in shortcuts.
+Modifiers and key values are separated with a `+` symbol. Supported modifier tokens are `ctrl`, `shift`, `alt`, and `meta`. The editor automatically updates the corresponding toolbar button tooltips and accessibility attributes to match your custom key bindings. See [editor-configuration.md](editor-configuration.md#keyboard-shortcuts-keybindings) for the full set of built-in shortcuts.
 
-For the other block formats see [block-quote.md](block-quote.md), [callout.md](callout.md), [collapsible.md](collapsible.md), and [toolbar.md](toolbar.md#block-format-toolbar-items).
+For the other block formats see [block-quote.md](block-quote.md), [callout.md](callout.md), [collapsible.md](collapsible.md), and [toolbar.md](toolbar.md#built-in-toolbar-items-and-the-extension-each-needs).

@@ -164,6 +164,32 @@ const beforeTooltipRender = (args: BeforeTooltipRenderEventArgs): void => {
 
 ---
 
+### Segment Tooltip
+
+Split tasks have segments. A segment tooltip shows details for each segment. Enable it with two settings:
+
+- `tooltipSettings.showTooltip: true`
+- `tooltipSettings.showSegmentTooltip: true`
+
+The default for `showSegmentTooltip` is `false`. When it is on, hovering over a segment shows that segment's details. Hovering over the gap between segments shows the task-level details.
+
+```tsx
+const tooltipSettings = { showTooltip: true, showSegmentTooltip: true };
+
+<GanttComponent
+  dataSource={data}
+  taskFields={{ ...taskFields, segments: 'Segments' }}
+  tooltipSettings={tooltipSettings}
+  projectStartDate={new Date('04/05/2026')}
+  projectEndDate={new Date('04/10/2026')}
+  height="450px"
+/>
+```
+
+Segments come from `taskFields.segments` or `taskFields.segmentId`. See [managing tasks](managing-tasks.md) for split-task setup.
+
+---
+
 ## Task Labels
 
 Configure labels via `labelSettings`:
@@ -395,6 +421,12 @@ export default App;
 ```
 
 This example uses a custom template to render multiple baseline bars per task. The attached code snippet can be used as the reference sample for this section.
+
+---
+
+### Multiple Baselines
+
+Up to five extra baselines can be stored per task, with `showBaseline`, `clearBaseline`, and `setBaseline` to manage them. See [Multiple Baselines](multiple-baselines.md).
 
 ---
 

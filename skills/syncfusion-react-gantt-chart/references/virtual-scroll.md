@@ -149,6 +149,68 @@ const actionComplete = (args: any) => {
 
 ---
 
+## DOM Virtualization
+
+DOM virtualization keeps only the rows in the viewport, plus a buffer of rows around them, in the DOM. Rows outside that range are removed. This reduces DOM work and keeps scrolling smooth on large task lists.
+
+Enable it with `enableDomVirtualization={true}`, inject `DomVirtualization`, and set the buffer with `domVirtualizationSettings`.
+
+```tsx
+import * as React from 'react';
+import { GanttComponent, ColumnsDirective, ColumnDirective, Inject, Edit, Selection, Toolbar, DomVirtualization } from '@syncfusion/ej2-react-gantt';
+import { virtualData } from './datasource';
+
+function App() {
+  const taskFields = {
+    id: 'TaskID', name: 'TaskName', startDate: 'StartDate', endDate: 'EndDate',
+    duration: 'Duration', progress: 'Progress', parentID: 'ParentID'
+  };
+  const toolbar = ['Add', 'Edit', 'Update', 'Delete', 'Cancel', 'ExpandAll', 'CollapseAll', 'Indent', 'Outdent'];
+
+  return (
+    <GanttComponent
+      dataSource={virtualData}
+      taskFields={taskFields}
+      treeColumnIndex={1}
+      height="450px"
+      enableDomVirtualization={true}
+      domVirtualizationSettings={{ rowBuffer: 20 }}
+      enableTimelineVirtualization={true}
+      projectStartDate={new Date('04/01/2019')}
+      projectEndDate={new Date('12/31/2025')}
+      autoCalculateDateScheduling={false}
+      allowSelection={true}
+      toolbar={toolbar}
+      editSettings={{ allowAdding: true, allowEditing: true, allowDeleting: true, allowTaskbarEditing: true, showDeleteConfirmDialog: true }}
+    >
+      <ColumnsDirective>
+        <ColumnDirective field="TaskID" />
+        <ColumnDirective field="TaskName" headerText="Task Name" />
+        <ColumnDirective field="StartDate" />
+        <ColumnDirective field="Duration" />
+        <ColumnDirective field="Progress" />
+      </ColumnsDirective>
+      <Inject services={[Selection, DomVirtualization, Edit, Toolbar]} />
+    </GanttComponent>
+  );
+}
+```
+
+### Settings
+
+| Property | Default | Purpose |
+|---|---|---|
+| `enableDomVirtualization` | `false` | Turns on DOM virtualization. |
+| `domVirtualizationSettings.rowBuffer` | `20` | Number of extra rows rendered above and below the viewport. |
+
+### Notes
+
+- Inject `DomVirtualization`. Without it, `enableDomVirtualization` has no effect.
+- The source sample combines DOM virtualization with timeline virtualization and sets a project start and end date.
+- For the limits on record counts and static heights, see the constraints below. They are written for virtual scrolling, and the source page does not list separate DOM virtualization limits.
+
+---
+
 ## Virtual Scroll Limitations
 
 | Limitation | Details | Workaround |
@@ -170,3 +232,9 @@ const actionComplete = (args: any) => {
 | Timeline virtualization broken | `projectStartDate` / `projectEndDate` not set | Set both to define the full project timespan |
 | Timeline cells missing on scroll | `autoCalculateDateScheduling` not disabled | Set `autoCalculateDateScheduling={false}` |
 | Expand state lost on scroll | No `expandState` field mapped | Add `taskFields.expandState: 'isExpand'` to your data |
+
+## Cross-Page Dependency Rendering
+
+With `enableVirtualization={true}`, a connector is rendered when one endpoint is in the current virtual row window; its other end routes to the view edge. The connector is omitted when both endpoints are outside the window. Keep predecessor links mapped to stable task IDs. This behavior is part of row virtualization and does not come from DOM or timeline virtualization.
+
+---

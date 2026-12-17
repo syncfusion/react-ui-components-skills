@@ -6,8 +6,8 @@
 - [destroyed](#destroyed)
 - [focus](#focus)
 - [blur](#blur)
-- [actionBegin](#actionbegin)
-- [actionComplete](#actioncomplete)
+- [beforeCommandExecute](#beforecommandexecute)
+- [commandExecuted](#commandexecuted)
 - [Event Summary](#event-summary)
 
 The Modern Rich Text Editor component emits various events to notify your application about user interactions, state changes, and content modifications. This guide covers all available events and how to handle them.
@@ -247,11 +247,11 @@ export default App;
 
 ---
 
-## actionBegin
+## beforeCommandExecute
 
-The `actionBegin` event is raised before an editor action is executed, such as inserting, deleting, formatting, or modifying content. It provides details about the pending action and allows applications to monitor or customize the editor behavior before the operation begins.
+The `beforeCommandExecute` event is raised before an editor command is executed, such as inserting, deleting, formatting, or modifying content. Its event arguments provide the command name, its value, the source of the request, and a `cancel` flag that stops the command when set to `true`.
 
-The following example demonstrates how to handle the `actionBegin` event and log pre-action events with timestamps to track when operations are initiated before they complete.
+The following example demonstrates how to handle the `beforeCommandExecute` event and log pre-command events with timestamps to track when operations are initiated before they complete.
 
 ```tsx
 import * as React from 'react';
@@ -269,9 +269,9 @@ const toolbarSettings = {
 function App() {
     const [logs, setLogs] = React.useState<string[]>([]);
 
-    const handleActionBegin = (args: any) => {
+    const handleBeforeCommandExecute = (args: any) => {
         const timestamp = new Date().toLocaleTimeString();
-        const logEntry = `[${timestamp}] Action: ${args.action || 'Unknown'}`;
+        const logEntry = `[${timestamp}] Command: ${args.command || 'Unknown'}`;
         setLogs([logEntry, ...logs.slice(0, 49)]);
     };
 
@@ -284,8 +284,8 @@ function App() {
             <div>
                 <RichTextEditorUIComponent
                     toolbarSettings={toolbarSettings}
-                    placeholder='Type something to trigger actionBegin events...'
-                    actionBegin={handleActionBegin}
+                    placeholder='Type something to trigger beforeCommandExecute events...'
+                    beforeCommandExecute={handleBeforeCommandExecute}
                 />
             </div>
             <div>
@@ -307,11 +307,11 @@ export default App;
 
 ---
 
-## actionComplete
+## commandExecuted
 
-The `actionComplete` event is raised after an editor action, such as inserting, deleting, formatting, or modifying content, has been completed. It provides details about the completed action so applications can respond, update related state, or perform follow-up processing.
+The `commandExecuted` event is raised after an editor command, such as inserting, deleting, formatting, or modifying content, has been completed. Its event arguments provide the command name, its status, and whether the document changed, so applications can respond, update related state, or perform follow-up processing.
 
-The following example demonstrates how to handle the `actionComplete` event and log post-action events with timestamps to track when operations have successfully finished and are ready for follow-up processing.
+The following example demonstrates how to handle the `commandExecuted` event and log post-command events with timestamps to track when operations have successfully finished and are ready for follow-up processing.
 
 ```tsx
 import * as React from 'react';
@@ -328,9 +328,9 @@ const toolbarSettings = {
 function App() {
     const [eventLog, setEventLog] = React.useState('');
 
-    const handleActionComplete = (args: any) => {
+    const handleCommandExecuted = (args: any) => {
         const timestamp = new Date().toLocaleTimeString();
-        const logEntry = `[${timestamp}] Action Complete: ${args.action || 'Unknown'}`;
+        const logEntry = `[${timestamp}] Command Executed: ${args.command || 'Unknown'}`;
         setEventLog(logEntry);
     };
 
@@ -338,8 +338,8 @@ function App() {
         <div className="container">
             <RichTextEditorUIComponent
                 toolbarSettings={toolbarSettings}
-                placeholder='Perform actions to trigger actionComplete events...'
-                actionComplete={handleActionComplete}
+                placeholder='Perform actions to trigger commandExecuted events...'
+                commandExecuted={handleCommandExecuted}
             />
             <div className="event-log">
                 {eventLog || 'No action complete event yet'}
@@ -362,8 +362,8 @@ export default App;
 | `destroyed` | The component is destroyed and removed from the application | `destroyed` |
 | `focus` | The editor receives focus | `focus` |
 | `blur` | The editor loses focus | `blur` |
-| `actionBegin` | Before an editor action executes | `actionBegin` |
-| `actionComplete` | After an editor action completes | `actionComplete` |
+| `beforeCommandExecute` | Before an editor command executes | `beforeCommandExecute` |
+| `commandExecuted` | After an editor command completes | `commandExecuted` |
 
 ## Settings-Level Events
 

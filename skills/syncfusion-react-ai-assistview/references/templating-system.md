@@ -296,7 +296,7 @@ Use the following CSS to render the 3×3 pulse grid and the `Generating` label. 
 
 - The `responseAnimationTemplate` is rendered in place of the response **immediately after the user submits a prompt** (or `executePrompt` is called).
 - It is **automatically removed** once `addPromptResponse()` is called and the response is added to the conversation.
-- If the response is canceled (e.g. via `stopRespondingClick`, `cancelPrompt`, or `failPrompt`), the animation template is also removed.
+- If the response is canceled (e.g. via `stopRespondingClick` or `stopResponse()`, or `failResponse()`), the animation template is also removed.
 - The template accepts a function (returning JSX/HTML), a string template, or a JSX element — same as the other `*Template` props.
 
 ### Use Cases

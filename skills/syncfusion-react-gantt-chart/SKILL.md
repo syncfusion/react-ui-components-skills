@@ -27,6 +27,9 @@ The Syncfusion React Gantt Chart (`GanttComponent`) is a powerful project manage
 - Exporting Gantt to Excel or PDF
 - Handling Gantt events and enabling advanced features (undo/redo, virtual scroll, critical path, etc.)
 - Globalization, localization, and RTL support
+- Marking tasks inactive, showing rollups on parent taskbars, or drawing S-curves and progress lines
+- Grouping columns under stacked headers, adding aggregate totals, or comparing up to six baselines
+- Copying and pasting tasks, exporting tasks to `.ics`, or tuning DOM virtualization and segment tooltips
 
 ---
 
@@ -156,6 +159,8 @@ The Syncfusion React Gantt Chart (`GanttComponent`) is a powerful project manage
   - Dynamic header text update (`getColumnByField` + `refreshHeader`)
 - Column templates (custom cell rendering) and `editTemplate`
 - Column spanning and frozen columns (`frozenColumns`, inject `Freeze`)
+- Stacked headers: nested `ColumnDirective` groups, one or more levels deep
+- Aggregate columns: see [references/aggregate-columns.md](references/aggregate-columns.md)
 
 ### Column Interactions
 📄 **Read:** [references/column-interactions.md](references/column-interactions.md)
@@ -242,6 +247,9 @@ The Syncfusion React Gantt Chart (`GanttComponent`) is a powerful project manage
 - Event markers (deadlines, holidays on timeline)
 - Baseline rendering
 - Baseline template customization using `baselineTemplate`
+- Segment tooltips for split tasks (`tooltipSettings.showSegmentTooltip`)
+- Multiple baselines (up to five extra per task): see [references/multiple-baselines.md](references/multiple-baselines.md)
+- Progress line against a status date: see [references/progress-line.md](references/progress-line.md)
 - Critical path highlighting
 
 ### Resources
@@ -300,6 +308,47 @@ The Syncfusion React Gantt Chart (`GanttComponent`) is a powerful project manage
 - Task calendar precedence over project calendars for assigned tasks
 - Calendar interactions with dependencies, weekends, holidays, and working time
 
+### Inactive Tasks
+📄 **Read:** [references/inactive-tasks.md](references/inactive-tasks.md)
+- Mapping `taskFields.inactiveState` and injecting `InactiveTask`
+- Updating state with `updateRecordByID` and `updateInActiveTaskStateByID`
+- Parent and dependency behavior, and exclusion from critical path
+
+### Rollup Tasks
+📄 **Read:** [references/rollups.md](references/rollups.md)
+- Mapping `taskFields.isRollup` and enabling `showRollups`
+- How rollups render on collapsed and expanded parents
+
+### S-Curve
+📄 **Read:** [references/s-curve.md](references/s-curve.md)
+- Enabling the `SCurve` module and `sCurveSettings` (Progress and Duration datasets)
+- Customizing the `tooltipSettings.sCurve` template
+- Limitation with `loadChildOnDemand`
+
+### Progress Line
+📄 **Read:** [references/progress-line.md](references/progress-line.md)
+- Injecting `ProgressLine` and configuring `progressLine` (`statusDate`, `lineColor`, `lineWidth`)
+
+### Task Copy and Paste
+📄 **Read:** [references/copy-paste.md](references/copy-paste.md)
+- Enabling `allowTaskCopyPaste` with row selection
+- Keyboard shortcuts and limitations
+
+### ICS Export
+📄 **Read:** [references/ics-export.md](references/ics-export.md)
+- Injecting `IcsExport` and `allowIcsExport`
+- `icsExport()` options: `fileName`, `includeSummaryTasks`, `includeMilestones`, `includeUnscheduledTasks`, `timezone`
+
+### Aggregate Columns
+📄 **Read:** [references/aggregate-columns.md](references/aggregate-columns.md)
+- `aggregates` configuration with `Sum`, `Average`, `Min`, `Max`, `Count`, and `Custom`
+- Custom aggregate functions and `showChildSummary`
+
+### Multiple Baselines
+📄 **Read:** [references/multiple-baselines.md](references/multiple-baselines.md)
+- Mapping `baselineStartDate1`-`5`, `baselineEndDate1`-`5`, and `baselineDuration1`-`5`
+- `setBaseline`, `showBaseline`, and `clearBaseline`
+
 ### Splitter
 📄 **Read:** [references/splitter.md](references/splitter.md)
 - Position-based split (`splitterSettings.position` — percentage or pixels)
@@ -322,6 +371,7 @@ The Syncfusion React Gantt Chart (`GanttComponent`) is a powerful project manage
 - Combining row + timeline virtualization
 - Accessing filtered record count with virtual scroll (`treeGrid.filterModule.filteredResult`)
 - Virtual scroll limitations (browser memory, cell selection, pixel height, expand state)
+- DOM virtualization (`enableDomVirtualization`, `domVirtualizationSettings.rowBuffer`, inject `DomVirtualization`)
 
 ### Undo / Redo
 📄 **Read:** [references/undo-redo.md](references/undo-redo.md)
@@ -371,6 +421,9 @@ The Syncfusion React Gantt Chart (`GanttComponent`) is a powerful project manage
 - `calendarSettings.taskCalendar` for task-specific working rules
 - `taskFields.calendarId` for binding a task to a named calendar
 - Fallback behavior when a task calendar is not assigned
+- Highlighting non-working time (`highlightProjectNonWorkingTime`, `highlightTaskNonWorkingTime`)
+- Recurring holidays and exceptions (`recurrence` with `frequency`, `count`, `until`)
+- Task calendar inheritance through `parentId` and its resolution rules
 
 ### Events
 📄 **Read:** [references/events.md](references/events.md)
@@ -554,6 +607,12 @@ const taskFields = { ..., expandState: 'isExpand' };
 | Column Reordering | `Reorder` |
 | Frozen Columns | `Freeze` |
 | Column Resizing | `Resize` |
+| Inactive Tasks | `InactiveTask` |
+| Aggregate Columns | `Aggregate` |
+| S-Curve | `SCurve` |
+| Progress Line | `ProgressLine` |
+| ICS Export | `IcsExport` |
+| DOM Virtualization | `DomVirtualization` |
 
 Usage pattern:
 ```tsx
@@ -626,3 +685,13 @@ import { GanttComponent, Inject, Edit, Filter, Sort, Toolbar, Selection } from '
 | `taskbarHeight` | number | Height of taskbars in pixels (must be ≤ `rowHeight`) |
 | `connectorLineWidth` | number | Width of dependency connector lines |
 | `connectorLineBackground` | string | Color of dependency connector lines |
+| `allowTaskCopyPaste` | boolean | Enable Ctrl+C / Ctrl+V copy and paste of tasks (needs row selection) |
+| `showRollups` | boolean | Show child tasks marked with `taskFields.isRollup` on the parent taskbar |
+| `aggregates` | object[] | Aggregate columns and footer templates (inject `Aggregate`) |
+| `sCurveSettings` | object | S-Curve visibility and datasets (inject `SCurve`) |
+| `progressLine` | object | Progress line `statusDate`, `lineColor`, `lineWidth` (inject `ProgressLine`) |
+| `allowIcsExport` | boolean | Enable ICS export through the `IcsExport` toolbar item |
+| `enableDomVirtualization` | boolean | Render only viewport rows plus a buffer (inject `DomVirtualization`) |
+| `domVirtualizationSettings` | object | `rowBuffer` (default `20`) for DOM virtualization |
+| `highlightProjectNonWorkingTime` | boolean | Highlight project calendar non-working periods on the timeline |
+| `highlightTaskNonWorkingTime` | boolean | Highlight non-working periods of assigned task calendars (default `false`) |

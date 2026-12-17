@@ -22,11 +22,11 @@ All five variants funnel through the same `callout` command with a `CalloutComma
 
 ## Configuring Callouts
 
-Add the `Callout` split-button to expose all five variants through a single toolbar control. To surface the variants through the slash-command popup, enable `slashCommandSettings` and list the matching entries in `slashCommandSettings.items`.
+Add the `Callout` split-button to expose all five variants through a single toolbar control. To surface the variants through the slash-command popup, load `slashCommandExtension` and list the matching entries in `slashCommandSettings.items`. `calloutExtension` and `slashCommandExtension` are both part of `standardExtension`; with a smaller setup, list them explicitly, for example `[basicExtension, calloutExtension, slashCommandExtension]`.
 
 ```tsx
 import * as React from 'react';
-import { RichTextEditorUIComponent, Inject, SlashCommand } from '@syncfusion/ej2-react-richtexteditor-ui';
+import { RichTextEditorUIComponent, standardExtension } from '@syncfusion/ej2-react-richtexteditor-ui';
 
 const toolbarSettings = {
     items: [
@@ -38,7 +38,6 @@ const toolbarSettings = {
 };
 
 const slashCommandSettings = {
-    enable: true,
     items: [
         'Info', 'Success', 'Warning', 'Error', 'Note'
     ]
@@ -47,12 +46,11 @@ const slashCommandSettings = {
 function App() {
     return (
         <RichTextEditorUIComponent
+            extensions={[standardExtension]}
             toolbarSettings={toolbarSettings}
             slashCommandSettings={slashCommandSettings}
             placeholder='Type / for slash commands...'
-        >
-            <Inject services={[SlashCommand]} />
-        </RichTextEditorUIComponent>
+        />
     );
 }
 
@@ -76,11 +74,11 @@ The `callout` command accepts a `CalloutCommand` payload (`{ callout: 'info' | '
 | Slash command | `Error` | `callout` | `'error'` |
 | Slash command | `Note` | `callout` | `'note'` |
 
-The callout-variant children `CalloutInfo`, `CalloutSuccess`, `CalloutWarning`, `CalloutError`, and `CalloutNote` are also accepted as identifiers in the Text Quick Toolbar array — see [toolbar.md](toolbar.md#text-quick-toolbar-items).
+The callout-variant children `CalloutInfo`, `CalloutSuccess`, `CalloutWarning`, `CalloutError`, and `CalloutNote` are also accepted as identifiers in the Text Quick Toolbar array — see [toolbar.md](toolbar.md#quick-toolbars).
 
-Slash command is a standalone module. If you skip injecting it, the editor renders without the Slash command capability even when `slashCommandSettings.enable` is `true`. See [features.md](features.md) for the full slash command setup.
+The slash-command popup appears only when `slashCommandExtension` is loaded. See [features.md](features.md) for the full slash command setup.
 
-For the other block formats see [block-quote.md](block-quote.md), [codeblock.md](codeblock.md), [collapsible.md](collapsible.md), and [toolbar.md](toolbar.md#block-format-toolbar-items).
+For the other block formats see [block-quote.md](block-quote.md), [codeblock.md](codeblock.md), [collapsible.md](collapsible.md), and [toolbar.md](toolbar.md#built-in-toolbar-items-and-the-extension-each-needs).
 
 ## API Reference
 

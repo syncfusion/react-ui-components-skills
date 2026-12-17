@@ -19,7 +19,7 @@
 
 This page consolidates every programmatic entry point that appears in the Modern Rich Text Editor documentation. Every builder, setter, payload type, and instance member listed here is taken directly from a documented example or table — nothing is extrapolated.
 
-Formatting commands are reachable through two equivalent surfaces: a toolbar click and the fluent `commands()` chain. Both routes converge on the same `actionBegin` / `actionComplete` pipeline and share identical cancellation and history semantics.
+Formatting commands are reachable through two equivalent surfaces: a toolbar click and the fluent `commands()` chain. Both routes converge on the same `beforeCommandExecute` / `commandExecuted` pipeline and share identical cancellation and history semantics.
 
 ## The Command Builder
 

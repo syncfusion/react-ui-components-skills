@@ -508,3 +508,43 @@ ganttRef.current?.updateRecordByIndex(2, { TaskName: 'Revised', Duration: 4 });
 Changes an existing task ID to a new unique ID. `ganttRef.current?.updateTaskId(3, 99);`
 
 **Parameters:** `currentId: number | string`, `newId: number | string`
+
+## icsExport
+
+Exports tasks to an `.ics` file. Inject `IcsExport`. See [ICS Export](ics-export.md).
+
+`ganttRef.current?.icsExport({ fileName: 'project.ics', includeSummaryTasks: true });`
+
+**Parameters:** `options?: { fileName?, includeSummaryTasks?, includeMilestones?, includeUnscheduledTasks?, timezone? }`
+
+## setBaseline
+
+Copies each task's current schedule into the given baseline. See [Multiple Baselines](multiple-baselines.md).
+
+`ganttRef.current?.setBaseline(2);`
+
+**Parameters:** `baselineIndex: number` from `0` (primary) to `5`
+
+## showBaseline
+
+Shows or hides one baseline.
+
+`ganttRef.current?.showBaseline('baseline1', true);`
+
+**Parameters:** `baselineName: 'baseline0'` to `'baseline5'`, `show: boolean`
+
+## clearBaseline
+
+Removes the data of one baseline. Other baselines are kept.
+
+`ganttRef.current?.clearBaseline('baseline2');`
+
+**Parameters:** `baselineName: 'baseline0'` to `'baseline5'`
+
+## updateInActiveTaskStateByID
+
+Changes the inactive state of several tasks at once. Inject `InactiveTask`. See [Inactive Tasks](inactive-tasks.md).
+
+`ganttRef.current?.updateInActiveTaskStateByID([{ id: 2, isInActive: true }, { id: 4, isInActive: false }]);`
+
+**Parameters:** array of `{ id: number | string, isInActive: boolean }`

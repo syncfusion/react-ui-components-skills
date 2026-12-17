@@ -1,6 +1,6 @@
 # File Upload
 
-File upload functionality in the Rich Text Editor allows users to upload images and files directly to the editor. Configure file upload behavior, validate files, and handle upload events.
+File upload support in the Modern Rich Text Editor lets users upload images to a server and lets you handle every step of the upload lifecycle.
 
 ## Table of Contents
 
@@ -10,25 +10,67 @@ File upload functionality in the Rich Text Editor allows users to upload images 
 
 ## Overview
 
-The Rich Text Editor provides comprehensive file upload support through:
-- Image upload with validation
-- Event handlers for upload lifecycle
-- File removal and cleanup
-- Error handling and failure scenarios
+This reference covers the event arguments raised across the upload lifecycle: file selection, upload-in-progress, upload success, upload failure, and file removal. For the configuration surface (`imageSettings`, `imageSettings.uploadUrl`, `imageSettings.removeUrl`, `saveFormat`), see [image.md](image.md).
+
+The typed upload pipeline is used by the `Image` feature. Every event-args type carries a `source` field (`'Image'`), so one handler can branch on `args.source`.
+
+1. **Select** a file from the dialog: `fileSelected`.
+2. **Per-file decisions**: `beforeFileUpload`, then per-request `fileUploading`.
+3. **Outcome**: `fileUploadSuccess` or `fileUploadFailed`.
+4. **Removal**: `fileRemoving` when an uploaded image is removed (Blob revocation client-side, or `removeUrl` POST server-side).
+
+`beforeFileDrop` (`BeforeFileDropEventArgs`) is declared, but the current source never raises it. Do not rely on it.
 
 ## Basic Setup
 
-```jsx
-import { RichTextEditorComponent } from @syncfusion/ej2-react-richtexteditor;
+Image upload needs `imageExtension`, which is part of `standardExtension` and not part of `basicExtension`. Set `imageSettings.uploadUrl` and bind the upload events as props.
+
+```tsx
+import * as React from 'react';
+import {
+    RichTextEditorUIComponent, standardExtension, ImageSettingsModel,
+    FileUploadingEventArgs, FileUploadSuccessEventArgs,
+    FileUploadFailedEventArgs, FileRemovingEventArgs
+} from '@syncfusion/ej2-react-richtexteditor-ui';
+
+const extensions = [standardExtension];
+const imageSettings: ImageSettingsModel = {
+    uploadUrl: 'https://api.example.com/images/upload',
+    imageUrl: '/uploads/'
+};
 
 function App() {
-  return (
-    <RichTextEditorComponent>
-      <Inject services={[Image, Link, HtmlEditor, Toolbar]} />
-    </RichTextEditorComponent>
-  );
+    const onUploading = (args: FileUploadingEventArgs): void => {
+        args.currentRequest?.setRequestHeader('Authorization', 'Bearer <token>');
+    };
+    const onSuccess = (args: FileUploadSuccessEventArgs): void => {
+        console.log(args.source, args.file?.name);
+    };
+    const onFailed = (args: FileUploadFailedEventArgs): void => {
+        console.log('Upload failed', args.statusText);
+    };
+    const onRemoving = (args: FileRemovingEventArgs): void => {
+        args.cancel = false; // set true to keep the image
+    };
+    return (
+        <RichTextEditorUIComponent
+            extensions={extensions}
+            imageSettings={imageSettings}
+            fileUploading={onUploading}
+            fileUploadSuccess={onSuccess}
+            fileUploadFailed={onFailed}
+            fileRemoving={onRemoving}
+        />
+    );
 }
+
+export default App;
 ```
+
+Notes:
+
+- The upload form field name is `UploadFiles`; the server returns the file name, which is combined with `imageSettings.imageUrl`.
+- Without `uploadUrl`, no server request is made and `imageSettings.saveFormat` (`'Blob'` or `'Base64'`) creates a local image source.
 
 ## API Reference
 
