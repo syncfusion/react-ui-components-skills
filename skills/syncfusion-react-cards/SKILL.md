@@ -4,7 +4,7 @@ description: Build flexible card layouts for displaying content in React. The Ca
 metadata:
   author: "Syncfusion"
   category: "Layout Components"
-  version: "34.1.29"
+  version: "36.1.28"
 ---
 
 # Implementing React Card Component

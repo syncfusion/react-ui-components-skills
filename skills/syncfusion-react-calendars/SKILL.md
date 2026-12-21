@@ -4,7 +4,7 @@ description: Comprehensive guide for implementing Syncfusion React Calendar comp
 metadata:
   author: "Syncfusion Inc"
   category: "Calendars"
-  version: "34.1.29"
+  version: "36.1.28"
 ---
 
 # Implementing Syncfusion React Calendars

@@ -3,7 +3,7 @@ name: syncfusion-react-scheduler
 description: "Implement Syncfusion React Scheduler component for calendar, event scheduling, and appointment management. Use this when building scheduling systems, calendar applications, booking systems, or time management interfaces. Covers all scheduler views (Day, Week, Month, Timeline, Agenda, Year), data binding, resource scheduling, recurring events, CRUD operations, drag-and-drop scheduling, customization, accessibility, and advanced features. Also trigger for event spacing, event placement (Exact or Slot), fixed resource rows, summary rows, summary columns, group summary, timeline zoom, undo and redo, scroll tracking with partner schedulers, and drag restriction with resources."
 metadata:
   author: "Syncfusion Inc"
-  version: "34.1.29"
+  version: "36.1.28"
 ---
 
 # Syncfusion React Scheduler

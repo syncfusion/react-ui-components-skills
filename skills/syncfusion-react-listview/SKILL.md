@@ -4,7 +4,7 @@ description: Implement Syncfusion React ListView component for displaying dynami
 metadata:
   author: "Syncfusion Inc"
   category: "Lists"
-  version: "34.1.29"
+  version: "36.1.28"
 ---
 
 # Implementing Syncfusion React ListView

@@ -3,7 +3,7 @@ name: syncfusion-react-emoji-picker
 description: Implement the Syncfusion React Emoji Picker (EmojiPickerComponent) for inserting emojis and special characters from a popup palette. Use this skill for setup and theme CSS, the built-in emoji set and categories, custom items with groupBy, flat grids, search and keyboard behavior, popup size and custom triggers, inserting the selected item into a text area, recently used emojis with persistence, item templates, custom icons and CSS classes, disabled state, localization and right-to-left layout, accessibility, events, and methods in React applications.
 metadata:
   author: "Syncfusion Inc"
-  version: "34.1.29"
+  version: "36.1.28"
   category: "Inputs"
 ---
 

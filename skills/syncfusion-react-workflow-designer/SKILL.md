@@ -3,7 +3,7 @@ name: syncfusion-react-workflow-designer
 description: "Build, run, and customize visual workflows in React using the Syncfusion Workflow Designer (WorkflowDesignerComponent). Trigger for requests involving React setup, loading workflow JSON, built-in and custom steps (triggers, API request, condition, loop, approve, AI), connections and ports, expressions, validation, in-browser execution and execution events, host integration (notify, custom execution, request interception), import and export, AI Assist, step templates, appearance, localization, and accessibility."
 metadata:
   author: "Syncfusion Inc"
-  version: "34.1.29"
+  version: "36.1.28"
   category: "Data Visualization"
 ---
 

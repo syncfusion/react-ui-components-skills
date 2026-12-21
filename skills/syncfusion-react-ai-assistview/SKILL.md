@@ -3,7 +3,7 @@ name: syncfusion-react-ai-assistview
 description: Implement the Syncfusion React AI AssistView component. Use this skill to handle AI-powered conversational interfaces, AssistView setup, conversation flow, speech input or output, file attachments, UI customization, state management, chain of thoughts reasoning, generative UI with dynamic tools, response metrics and usage tracking, skills and connectors, tool approval, agent modes, conversation history, citations, math and Mermaid rendering, AI primitives, and AI service integration such as OpenAI or Azure AI in React applications.
 metadata:
   author: "Syncfusion Inc"
-  version: "34.1.29"
+  version: "36.1.28"
 ---
 
 # Syncfusion React AI AssistView Component
