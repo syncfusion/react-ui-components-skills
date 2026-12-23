@@ -6,6 +6,7 @@
 - [Positioning Labels](#positioning-labels)
 - [Data Label Rotation](#data-label-rotation)
 - [Smart Labels](#smart-labels)
+  - [Smart placement of outside labels](#smart-placement-of-outside-labels)
 - [Formatting Labels](#formatting-labels)
 - [Data Label Templates](#data-label-templates)
 - [Connector Lines](#connector-lines)
@@ -60,7 +61,7 @@ function App() {
 
 ## Positioning Labels
 
-Position labels `Inside` or `Outside` the chart using the `position` property:
+Position labels `Inside` or `Outside` the chart using the `position` property. The default `position` is `'Inside'`. Data labels are hidden by default (`visible: false`).
 
 **Outside Position:**
 ```tsx
@@ -222,6 +223,103 @@ Smart labels automatically prevent overlapping by repositioning labels intellige
 - Similar-sized data values causing label clustering
 - Variable data that might cause overlap
 
+### Smart placement of outside labels
+
+Since EJ2 36.1.1, smart labels place outside labels of Pie and Doughnut charts with new rules. There is no new property. Only the behaviour of existing properties changed.
+
+**Conditions.** The rules apply when all of these hold:
+- `enableSmartLabels` is `true` (default).
+- The series `type` is `'Pie'`. A doughnut is a Pie with `innerRadius`.
+- `dataLabel.visible` is `true`.
+- `dataLabel.position` is `'Outside'`.
+- The series `radius` is a percentage or pixel value, not a data field name.
+
+Inject `PieSeries` and `AccumulationDataLabel`.
+
+**Behaviour:**
+1. Labels and connectors stay inside the plot area that is left after the title, subtitle and legend are laid out. They never cover the title, subtitle (multi-line, any `titleStyle.textAlignment`) or legend. A connector never crosses them. This holds after a legend toggle and after a resize.
+2. When the series `radius` is below 80%, `titleStyle.position` is `'Top'` and there is no `subTitle`, the title is drawn next to the pie. Only labels that touch the title move.
+3. A label first tries the slot just below the previous label on the same side. Then it searches up and down near its slice, at most max(2 × label height, pie radius) away. If nothing fits, the label is hidden, so no very long connectors are drawn. Connector length is capped at about pie radius + connector length + label height.
+4. A connector does not touch another label, another connector, or the 12 px gap between a connector end and its label. It does not pass through the pie.
+5. Labels near the top or bottom apex (within 30% of the radius from the vertical centre) can flip to the opposite side when a neighbour has no room. A label hidden in the first pass is retried on the opposite side.
+6. A `dataLabel.template` label that overlaps nothing keeps its position. Its connector ends at the label edge.
+7. A moved label is fitted to the free space. `textWrap: 'Wrap'` or `'AnyWhere'` wraps the text. `textWrap: 'Normal'` with `textOverflow: 'Ellipsis'` (default) trims the text with `...`. `textOverflow: 'Clip'` cuts the text. A label with no readable text left is hidden. With `textWrap` set to `'Wrap'`/`'AnyWhere'` or with `maxWidth` set, every label is measured again at its final position. `maxWidth` (default `null`) is an upper bound on label width.
+8. With more than 30 points, the search uses bigger steps for performance.
+
+**Not affected:** Funnel, Pyramid, `position: 'Inside'`, `enableSmartLabels: false`, and Pie with `radius` mapped to a data field.
+
+**Backward compatibility:** No API changed. Label positions can differ from older versions. Some labels that older versions drew with very long connectors are now hidden. To show more labels, do not disable smart labels. Instead:
+- Increase the chart `width` or `height`.
+- Reduce the series `radius`.
+- Use `textWrap: 'Wrap'` with `maxWidth`.
+- Use the legend or `groupTo` to reduce the slice count.
+
+**Complete sample:**
+
+```tsx
+import * as React from 'react';
+import {
+  AccumulationChartComponent,
+  AccumulationSeriesCollectionDirective,
+  AccumulationSeriesDirective,
+  Inject,
+  PieSeries,
+  AccumulationDataLabel
+} from '@syncfusion/ej2-react-charts';
+
+export default function OutsideLabelPlacement() {
+  const data = [
+    { x: 'Chrome', y: 62, text: 'Chrome: 62%' },
+    { x: 'Safari', y: 21, text: 'Safari: 21%' },
+    { x: 'Edge', y: 11, text: 'Edge: 11%' },
+    { x: 'Firefox', y: 4, text: 'Firefox: 4%' },
+    { x: 'Opera', y: 2, text: 'Opera: 2%' }
+  ];
+
+  return (
+    <AccumulationChartComponent id='outside-labels' title='Browser Share' enableSmartLabels={true}>
+      <Inject services={[PieSeries, AccumulationDataLabel]} />
+      <AccumulationSeriesCollectionDirective>
+        <AccumulationSeriesDirective
+          dataSource={data}
+          xName='x'
+          yName='y'
+          type='Pie'
+          innerRadius='50%'
+          dataLabel={{
+            visible: true,
+            position: 'Outside',
+            name: 'text',
+            connectorStyle: { type: 'Line', length: '20px' }
+          }}
+        />
+      </AccumulationSeriesCollectionDirective>
+    </AccumulationChartComponent>
+  );
+}
+```
+
+Expected result: all five labels are outside the doughnut, none is over the title, no labels overlap, and all labels are inside the chart.
+
+**Tune or disable:**
+
+```tsx
+// Tune: fit long labels instead of hiding them
+dataLabel={{
+  visible: true,
+  position: 'Outside',
+  name: 'text',
+  textWrap: 'Wrap',
+  maxWidth: 80,
+  connectorStyle: { length: '10px' }
+}}
+```
+
+```tsx
+// Disable: labels are drawn at their default positions and can overlap
+<AccumulationChartComponent id='chart' enableSmartLabels={false}>
+```
+
 ## Formatting Labels
 
 Format data label text using the `format` property with standard number formats:
@@ -355,11 +453,11 @@ dataLabel={{
 ```
 
 **Connector properties:**
-- `length`: Distance from slice ('20px', '50px', '10%')
+- `length`: Distance from slice ('20px', '50px', '10%'). Default `null`, rendered as 4%.
 - `width`: Line thickness in pixels
 - `color`: Line color (hex, rgb, color name)
 - `dashArray`: Dash pattern ('5,3' = 5px dash, 3px gap)
-- `type`: 'Line' (straight) or 'Curve' (curved)
+- `type`: 'Line' (straight, default) or 'Curve' (curved)
 
 **Complete example:**
 
@@ -512,6 +610,8 @@ dataLabel={{
 - `'Normal'`: No wrapping (default)
 - `'Wrap'`: Wrap at word boundaries
 - `'AnyWhere'`: Wrap anywhere if needed
+
+`maxWidth` defaults to `null` (no limit). `textOverflow` defaults to `'Ellipsis'`; use `'Clip'` to cut the text instead.
 
 **Example:**
 

@@ -22,6 +22,7 @@ Use this skill when you need to:
 - Enable WebMCP so browser model contexts and AI agents can inspect and operate the rendered Chart
 - Add financial indicators and technical analysis
 - Handle accessibility and internationalization
+- Handle empty points (null y or null x values) with `emptyPointSettings`
 - Troubleshoot chart rendering or data issues
 
 ## Component Overview
@@ -74,6 +75,14 @@ Syncfusion React Chart is a powerful data visualization component that supports 
 - Range and interval settings
 - Axis crossing and positioning
 
+### Axis Break
+📄 **Read:** [references/axis-break.md](references/axis-break.md)
+- Hide an unused or large empty axis range with `breaks`
+- `enable`, `start`, `end`, and `gap`
+- `lineType`, `amplitude`, and `frequency` for break lines
+- `fill`, `opacity`, and `border` for gap appearance
+- Repeating breaks with `isRepeat`, `repeatEvery`, and `repeatUntil`
+
 ### Series and Data Binding
 📄 **Read:** [references/series-and-data.md](references/series-and-data.md)
 - Series configuration and properties
@@ -84,6 +93,14 @@ Syncfusion React Chart is a powerful data visualization component that supports 
 - Dynamic data updates via `addPoint`, `removePoint`, `setData`, or React state
 - Multiple series handling
 - Data validation and edge cases
+
+### Empty Points
+📄 **Read:** [references/empty-points.md](references/empty-points.md)
+- `emptyPointSettings` on `SeriesDirective` (`EmptyPointSettingsModel`)
+- `mode` for empty y values: `Gap`, `Zero`, `Drop`, `Average`
+- `xValueMode` (`Gap`, `Drop`, `Show`) and `xValueText` for null x values (Category axis only)
+- `mode: 'Drop'` removes a category when every Drop series is empty there
+- Runtime update with `dataBind()`, expected output and common mistakes
 
 ### Appearance and Styling
 📄 **Read:** [references/appearance-and-styling.md](references/appearance-and-styling.md)
@@ -296,6 +313,7 @@ Choose the reference that matches your current need:
 - **Choosing chart type?** → [Chart Types](references/chart-types.md)
 - **Configuring axes?** → [Axes and Customization](references/axes-and-customization.md)
 - **Binding data?** → [Series and Data](references/series-and-data.md)
+- **Handling null or missing values?** → [Empty Points](references/empty-points.md)
 - **Styling appearance?** → [Appearance and Styling](references/appearance-and-styling.md)
 - **Adding interactions?** → [User Interactions](references/user-interaction.md)
 - **Advanced features?** → [Advanced Features](references/advanced-features.md)

@@ -462,6 +462,80 @@ const handleShapeSelected = (event) => {
 </MapsComponent>
 ```
 
+### Shape Selected Coordinates
+
+The `shapeSelected` event arguments include `x` and `y`. They hold the viewport coordinates (`clientX` and `clientY`) of the interaction that selected the shape. Use them to place a popup, context menu or annotation at the selected shape.
+
+Check that `x` and `y` exist before using them. Set `position: 'fixed'` on the popup so `left` and `top` use the same coordinate space as `x` and `y`.
+
+```tsx
+import * as React from 'react';
+import {
+  MapsComponent,
+  LayersDirective,
+  LayerDirective,
+  Inject,
+  Selection,
+  IShapeSelectedEventArgs
+} from '@syncfusion/ej2-react-maps';
+
+function ShapePopupMap() {
+  const [popup, setPopup] = React.useState(null);
+
+  const handleShapeSelected = (args: IShapeSelectedEventArgs): void => {
+    if (args.x === undefined || args.y === undefined) {
+      return;
+    }
+
+    const name = args.data ? args.data.name : 'Unknown region';
+
+    // Text is rendered by React as a text node. Do not use innerHTML.
+    setPopup({
+      x: args.x,
+      y: args.y,
+      text: 'Selected: ' + name
+    });
+  };
+
+  return (
+    <div>
+      <MapsComponent
+        selectionSettings={{ enable: true, fill: 'green' }}
+        shapeSelected={handleShapeSelected}
+      >
+        <LayersDirective>
+          <LayerDirective shapeData={world_map} />
+        </LayersDirective>
+        <Inject services={[Selection]} />
+      </MapsComponent>
+
+      {popup && (
+        <div
+          role='status'
+          style={{
+            position: 'fixed',
+            left: popup.x,
+            top: popup.y,
+            zIndex: 1000,
+            padding: '10px 14px',
+            backgroundColor: '#ffffff',
+            color: '#1e293b',
+            border: '1px solid #cbd5e1',
+            borderRadius: '6px',
+            boxShadow: '0 4px 12px rgba(15, 23, 42, 0.2)',
+            pointerEvents: 'none'
+          }}
+        >
+          {popup.text}
+        </div>
+      )}
+    </div>
+  );
+}
+```
+
+React sets `left` and `top` in pixels when the value is a number. Set `pointerEvents: 'none'` so the popup does not block the map. To hide the popup, call `setPopup(null)` from your own code, for example from a close button outside the map.
+
 ### Zoom Complete Event
 
 ```tsx

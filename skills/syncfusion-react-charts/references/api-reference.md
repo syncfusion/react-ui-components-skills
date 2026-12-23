@@ -383,7 +383,14 @@ Data labels are configured **inside the `marker` property** using `marker.dataLa
 
 | Property | Type | Default | Description |
 |----------|------|---------|-------------|
-| `emptyPointSettings` | EmptyPointSettingsModel | - | How to handle missing data points |
+| `emptyPointSettings` | EmptyPointSettingsModel | - | How to handle empty points of the series. Series only, not axis or chart. |
+| `emptyPointSettings.mode` | EmptyPointMode | 'Gap' | Empty y values: 'Gap', 'Zero', 'Drop', 'Average' |
+| `emptyPointSettings.xValueMode` | EmptyXValueMode | 'Gap' | Null x values: 'Gap', 'Drop', 'Show'. Category axis only. |
+| `emptyPointSettings.xValueText` | string | '' | Axis label for null-x points when `xValueMode` is 'Show' |
+| `emptyPointSettings.fill` | string | '' | Fill color of empty points |
+| `emptyPointSettings.border` | BorderModel | { color: '', width: 0 } | Border of empty points |
+
+See [empty-points.md](empty-points.md) for behaviour and samples.
 
 ### Color Mapping
 

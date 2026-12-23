@@ -2,6 +2,16 @@
 
 The Range Navigator provides extensive label customization options including multilevel labels, grouping, smart label overlap handling, positioning, and style customization.
 
+For numeric (`Double`) axes, set `allowDecimals` (`boolean`, default `true`) on `<RangeNavigatorComponent>` to control whether decimal intervals and labels appear:
+- `true` (default): Allows decimal intervals and labels when required.
+- `false`: Displays only whole-number intervals and labels.
+
+```tsx
+<RangeNavigatorComponent id="rangeNavigator" valueType="Double" allowDecimals={false}>
+  {/* series */}
+</RangeNavigatorComponent>
+```
+
 ## Table of Contents
 - [Multilevel Labels](#multilevel-labels)
 - [Grouping](#grouping)

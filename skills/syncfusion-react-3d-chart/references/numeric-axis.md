@@ -2,6 +2,26 @@
 
 A numeric axis displays continuous numerical values with automatic scaling, range calculation, and interval determination.
 
+### Decimal Intervals and Labels (`allowDecimals`)
+
+Use `allowDecimals` (`boolean`, default `true`) on numeric (`Double`) axes to control whether decimal intervals and labels appear:
+
+- `true` (default): Allows decimal intervals and labels when required.
+- `false`: Displays only whole-number intervals and labels.
+
+```tsx
+<Chart3DComponent
+  id='chart'
+  primaryYAxis={{
+    valueType: 'Double',
+    allowDecimals: false,
+    title: 'Revenue ($)'
+  }}
+>
+  {/* series */}
+</Chart3DComponent>
+```
+
 ## Table of contents
 
 - [Basic Numeric Axis](numeric-axis.md#basic-numeric-axis)

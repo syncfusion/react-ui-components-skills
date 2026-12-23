@@ -7,6 +7,7 @@
   - [Data Label Styling](data-labels-legend-tooltip.md#data-label-styling)
   - [Custom Data Label Format](data-labels-legend-tooltip.md#custom-data-label-format)
   - [Data Label with Percentage](data-labels-legend-tooltip.md#data-label-with-percentage)
+  - [Handling Overlapping Data Labels](data-labels-legend-tooltip.md#handling-overlapping-data-labels)
 - [Legend Configuration](data-labels-legend-tooltip.md#legend-configuration)
   - [Basic Legend](data-labels-legend-tooltip.md#basic-legend)
   - [Legend Position](data-labels-legend-tooltip.md#legend-position)
@@ -147,6 +148,100 @@ For stacked charts showing percentage:
   }}
 />
 ```
+
+### Handling Overlapping Data Labels
+
+Use the `labelIntersectAction` property to specify how overlapping data labels are handled.
+
+The following options are available:
+
+- `None`: Displays all data labels without changing their positions, even when they overlap.
+- `RelocateVertically`: Relocates overlapping data labels vertically.
+- `RelocateHorizontally`: Relocates overlapping data labels horizontally.
+
+The `RelocateVertically` and `RelocateHorizontally` options enable the Smart Data Label feature and are supported only for the `StackingColumn` and `StackingBar` series. These options improve readability by relocating overlapping data labels and connecting them to their corresponding data points using connector lines.
+
+Use the `smartLabelSettings` property to customize the appearance and position of relocated data labels. The following settings are available:
+
+- `background`: Specifies the background color of the relocated data label.
+- `pointerShape`: Specifies the pointer shape of the relocated data label.
+- `border`: Customizes the color, width, and dash array of the relocated data label border.
+- `connectorLineStyle`: Customizes the color and width of the connector line.
+- `offset`: Specifies the distance by which the data label is relocated. This property is applicable only when `labelIntersectAction` is set to `RelocateVertically`.
+
+The following example demonstrates how to relocate overlapping data labels vertically in a stacking column chart:
+
+```tsx
+import { Chart3DComponent, Chart3DSeriesCollectionDirective, Chart3DSeriesDirective, Inject, Category3D, DataLabel3D, Legend3D, StackingColumnSeries3D } from '@syncfusion/ej2-react-charts';
+import * as React from 'react';
+import { createRoot } from 'react-dom/client';
+
+function App() {
+  const chartData = [
+    { quarter: 'Q1', productA: 1.1, productB: 1.2, productC: 1.1, productD: 1.2, productE: 1.1, productF: 1.2 },
+    { quarter: 'Q2', productA: 1.2, productB: 1.1, productC: 1.2, productD: 1.1, productE: 1.2, productF: 1.1 },
+    { quarter: 'Q3', productA: 1.1, productB: 1.1, productC: 1.2, productD: 1.2, productE: 1.1, productF: 1.2 },
+    { quarter: 'Q4', productA: 1.2, productB: 1.2, productC: 1.1, productD: 1.1, productE: 1.2, productF: 1.1 }
+  ];
+  const primaryXAxis = { valueType: 'Category', title: 'Quarter' };
+  const primaryYAxis = { title: 'Sales', minimum: 0, maximum: 8, interval: 1 };
+  const dataLabel = {
+    visible: true,
+    position: 'Middle',
+    format: 'Value: {value}',
+    font: { size: '14px' },
+    labelIntersectAction: 'RelocateVertically',
+    smartLabelSettings: {
+      background: '#ffffff',
+      pointerShape: 'Arrow',
+      border: { color: '#808080', width: 1, dashArray: '2,2' },
+      connectorLineStyle: { color: '#808080', width: 1 },
+      offset: 10
+    }
+  };
+  return (
+    <Chart3DComponent id="chart" height="260px" title="Quarterly Sales" primaryXAxis={primaryXAxis} primaryYAxis={primaryYAxis}>
+      <Inject services={[StackingColumnSeries3D, Category3D, DataLabel3D, Legend3D]} />
+      <Chart3DSeriesCollectionDirective>
+        <Chart3DSeriesDirective dataSource={chartData} type="StackingColumn" xName="quarter" yName="productA" name="Product A" dataLabel={dataLabel} />
+        <Chart3DSeriesDirective dataSource={chartData} type="StackingColumn" xName="quarter" yName="productB" name="Product B" dataLabel={dataLabel} />
+        <Chart3DSeriesDirective dataSource={chartData} type="StackingColumn" xName="quarter" yName="productC" name="Product C" dataLabel={dataLabel} />
+        <Chart3DSeriesDirective dataSource={chartData} type="StackingColumn" xName="quarter" yName="productD" name="Product D" dataLabel={dataLabel} />
+        <Chart3DSeriesDirective dataSource={chartData} type="StackingColumn" xName="quarter" yName="productE" name="Product E" dataLabel={dataLabel} />
+        <Chart3DSeriesDirective dataSource={chartData} type="StackingColumn" xName="quarter" yName="productF" name="Product F" dataLabel={dataLabel} />
+      </Chart3DSeriesCollectionDirective>
+    </Chart3DComponent>
+  );
+}
+
+export default App;
+createRoot(document.getElementById('charts')).render(<App />);
+```
+
+To relocate overlapping data labels horizontally, set `labelIntersectAction` to `RelocateHorizontally`:
+
+```tsx
+const dataLabel = {
+  visible: true,
+  position: 'Middle',
+  labelIntersectAction: 'RelocateHorizontally',
+  smartLabelSettings: {
+    background: '#ffffff',
+    pointerShape: 'Arrow',
+    border: {
+      color: '#808080',
+      width: 1,
+      dashArray: '2,2'
+    },
+    connectorLineStyle: {
+      color: '#808080',
+      width: 1
+    }
+  }
+};
+```
+
+> **Note:** Smart data labels are supported only for the `StackingColumn` and `StackingBar` series. The `offset` property is applicable only when `labelIntersectAction` is set to `RelocateVertically`.
 
 ## Legend Configuration
 

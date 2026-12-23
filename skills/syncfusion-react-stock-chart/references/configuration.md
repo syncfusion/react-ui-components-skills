@@ -118,6 +118,26 @@ Numeric axis for price values:
 - `interval` - Interval between labels
 - `labelFormat` - Format string for labels
 - `rangePadding` - 'None', 'Normal', 'Additional', 'Round', 'Auto'
+- `allowDecimals` - `boolean` (default `true`). Applies only to numeric (`Double`) axes; `true` allows decimal intervals and labels when required, `false` displays only whole-number intervals and labels.
+
+#### Decimal Intervals and Labels (`allowDecimals`)
+
+Use `allowDecimals` (`boolean`, default `true`) on numeric (`Double`) axes to control whether decimal intervals and labels appear:
+
+- `true` (default): Allows decimal intervals and labels when required.
+- `false`: Displays only whole-number intervals and labels.
+
+```tsx
+<StockChartComponent
+  primaryYAxis={{
+    valueType: 'Double',
+    allowDecimals: false,
+    labelFormat: '${value}'
+  }}
+>
+  {/* series */}
+</StockChartComponent>
+```
 
 ### Axis Customization
 

@@ -4,6 +4,8 @@
 
 Empty points represent null, undefined, or missing data values in the chart. Syncfusion provides multiple modes to handle these gracefully without breaking the visualization.
 
+> **Note:** `xValueMode` and `xValueText` do not apply to accumulation charts. They are Cartesian Chart properties for Category axes only.
+
 ## Handling Empty Points
 
 Configure empty point handling using the `emptyPointSettings` property:

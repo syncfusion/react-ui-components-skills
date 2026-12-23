@@ -1072,6 +1072,19 @@ All events are passed as props to the MapsComponent:
 ### shapeSelected
 - **Type**: `EmitType<IShapeSelectedEventArgs>`
 - **Description**: Triggers when a shape is selected
+- **Event args**:
+  - `name?`: The name of the event.
+  - `cancel?`: Set to `true` to cancel the event.
+  - `maps?`: The Maps instance.
+  - `data?`: The data of the selected shape.
+  - `shapeData?`: The GeoJSON data of the selected shape.
+  - `shapeDataCollection?`: The GeoJSON data of all selected shapes when multi-selection is enabled.
+  - `fill?`: The fill color of the selected shape.
+  - `opacity?`: The opacity of the selected shape.
+  - `border?`: The border color and width of the selected shape.
+  - `target?`: The target element of the event.
+  - `x?`: The viewport `clientX` of the interaction that selected the shape. Use it to position a popup or context menu.
+  - `y?`: The viewport `clientY` of the interaction that selected the shape. Use it to position a popup or context menu.
 
 ```tsx
 <MapsComponent
@@ -1081,6 +1094,8 @@ All events are passed as props to the MapsComponent:
   }}
 >
 ```
+
+See [Shape Selected Coordinates](user-interactions.md#shape-selected-coordinates) for a popup positioned with `args.x` and `args.y`.
 
 ### tooltipRender
 - **Type**: `EmitType<ITooltipRenderEventArgs>`

@@ -252,6 +252,112 @@ Customize font and spacing inside `marker.dataLabel`:
 />
 ```
 
+### Handling Overlapping Data Labels
+
+Use the `labelIntersectAction` property to specify how overlapping data labels are handled.
+
+The following options are available:
+
+- `None`: Displays all data labels without changing their positions, even when they overlap.
+- `Hide`: Hides data labels that overlap.
+- `Rotate90`: Rotates overlapping data labels by 90 degrees.
+- `RelocateVertically`: Relocates overlapping data labels vertically.
+- `RelocateHorizontally`: Relocates overlapping data labels horizontally.
+
+The `RelocateVertically` and `RelocateHorizontally` options enable the Smart Data Label feature and are supported only for the following series types:
+
+- `StackingColumn`
+- `StackingColumn100`
+- `StackingBar`
+- `StackingBar100`
+
+These options improve readability by relocating overlapping data labels and connecting them to their corresponding data points using connector lines.
+
+Use the `smartLabelSettings` property to customize the appearance and position of relocated data labels. The following settings are available:
+
+- `background`: Specifies the background color of the relocated data label.
+- `pointerShape`: Specifies the pointer shape of the relocated data label.
+- `border`: Customizes the color, width, and dash array of the relocated data label border.
+- `connectorLineStyle`: Customizes the color, width, and dash array of the connector line.
+- `offset`: Specifies the distance by which the data label is relocated. This property is applicable only when `labelIntersectAction` is set to `RelocateVertically`.
+
+The following example demonstrates how to relocate overlapping data labels vertically in a stacking column chart:
+
+```jsx
+import * as React from 'react';
+import { createRoot } from 'react-dom/client';
+import { ChartComponent, SeriesCollectionDirective, SeriesDirective, Inject, Category, DataLabel, Legend, StackingColumnSeries } from '@syncfusion/ej2-react-charts';
+
+function App() {
+  const chartData = [
+    { quarter: 'Q1', productA: 1.1, productB: 1.2, productC: 1.1, productD: 1.2, productE: 1.1, productF: 1.2 },
+    { quarter: 'Q2', productA: 1.2, productB: 1.1, productC: 1.2, productD: 1.1, productE: 1.2, productF: 1.1 },
+    { quarter: 'Q3', productA: 1.1, productB: 1.1, productC: 1.2, productD: 1.2, productE: 1.1, productF: 1.2 },
+    { quarter: 'Q4', productA: 1.2, productB: 1.2, productC: 1.1, productD: 1.1, productE: 1.2, productF: 1.1 }
+  ];
+  const primaryXAxis = { valueType: 'Category', title: 'Quarter' };
+  const primaryYAxis = { title: 'Sales', minimum: 0, maximum: 8, interval: 1 };
+  const marker = {
+    dataLabel: {
+      visible: true,
+      position: 'Middle',
+      format: 'Value: {value}',
+      font: { size: '14px' },
+      labelIntersectAction: 'RelocateVertically',
+      smartLabelSettings: {
+        background: '#ffffff',
+        pointerShape: 'Arrow',
+        border: { color: '#808080', width: 1, dashArray: '2,2' },
+        connectorLineStyle: { color: '#808080', width: 1, dashArray: '2,2' },
+        offset: 10
+      }
+    }
+  };
+  return (
+    <ChartComponent id="charts" height="260px" title="Quarterly Sales" primaryXAxis={primaryXAxis} primaryYAxis={primaryYAxis}>
+      <Inject services={[StackingColumnSeries, Category, DataLabel, Legend]} />
+      <SeriesCollectionDirective>
+        <SeriesDirective dataSource={chartData} type="StackingColumn" xName="quarter" yName="productA" name="Product A" marker={marker} />
+        <SeriesDirective dataSource={chartData} type="StackingColumn" xName="quarter" yName="productB" name="Product B" marker={marker} />
+        <SeriesDirective dataSource={chartData} type="StackingColumn" xName="quarter" yName="productC" name="Product C" marker={marker} />
+        <SeriesDirective dataSource={chartData} type="StackingColumn" xName="quarter" yName="productD" name="Product D" marker={marker} />
+        <SeriesDirective dataSource={chartData} type="StackingColumn" xName="quarter" yName="productE" name="Product E" marker={marker} />
+        <SeriesDirective dataSource={chartData} type="StackingColumn" xName="quarter" yName="productF" name="Product F" marker={marker} />
+      </SeriesCollectionDirective>
+    </ChartComponent>
+  );
+}
+
+export default App;
+createRoot(document.getElementById('charts')).render(<App />);
+```
+
+To relocate overlapping data labels horizontally, set `labelIntersectAction` to `RelocateHorizontally`:
+
+```jsx
+const marker = {
+  dataLabel: {
+    visible: true,
+    position: 'Middle',
+    labelIntersectAction: 'RelocateHorizontally',
+    smartLabelSettings: {
+      background: '#ffffff',
+      pointerShape: 'Arrow',
+      border: {
+        color: '#808080',
+        width: 1,
+        dashArray: '2,2'
+      },
+      connectorLineStyle: {
+        color: '#808080',
+        width: 1,
+        dashArray: '2,2'
+      }
+    }
+  }
+};
+```
+
 ### Data Label with Marker (Line/Scatter)
 
 For line and scatter series, combine `marker.visible` with `marker.dataLabel` to show both point markers and labels simultaneously:

@@ -69,7 +69,7 @@ Complete reference for `AccumulationChartComponent` properties based on the offi
 
 | Property | Type | Default | Description |
 |----------|------|---------|-------------|
-| `enableSmartLabels` | boolean | true | Intelligently arrange labels to prevent overlapping |
+| `enableSmartLabels` | boolean | true | Intelligently arrange labels to prevent overlapping. For outside Pie/Doughnut labels, see "Smart placement of outside labels" in [data-labels.md](data-labels.md#smart-placement-of-outside-labels). |
 
 ### Legend
 
@@ -425,8 +425,8 @@ interface TooltipSettingsModel {
 
 ```typescript
 interface AccumulationDataLabelSettingsModel {
-  visible?: boolean;
-  position?: 'Inside' | 'Outside';
+  visible?: boolean; // default false
+  position?: 'Inside' | 'Outside'; // default 'Inside'
   name?: string; // Property name for label text
   format?: string;
   font?: FontModel;
@@ -434,9 +434,10 @@ interface AccumulationDataLabelSettingsModel {
   border?: BorderModel;
   angle?: number;
   enableRotation?: boolean;
-  maxWidth?: number;
-  textWrap?: 'Normal' | 'Wrap' | 'AnyWhere';
-  connectorStyle?: ConnectorModel;
+  maxWidth?: number; // default null (no limit)
+  textWrap?: 'Normal' | 'Wrap' | 'AnyWhere'; // default 'Normal'
+  textOverflow?: 'Clip' | 'Ellipsis'; // default 'Ellipsis'
+  connectorStyle?: ConnectorModel; // default { type: 'Line', length: null }
   template?: string | Function;
 }
 ```
@@ -445,8 +446,8 @@ interface AccumulationDataLabelSettingsModel {
 
 ```typescript
 interface ConnectorModel {
-  type?: 'Line' | 'Curve';
-  length?: string;
+  type?: 'Line' | 'Curve'; // default 'Line'
+  length?: string; // default null, rendered as 4%
   width?: number;
   color?: string;
   dashArray?: string;

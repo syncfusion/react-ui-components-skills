@@ -23,6 +23,7 @@ Use this skill when you need to:
 - **Show stock events** - Visualize earnings, dividends, splits, or other market events
 - **Create financial dashboards** - Build comprehensive stock analysis interfaces
 - **Display time-series data** - Any datetime-based financial or trading data
+- **Stream real-time data** - Push live OHLCV ticks into the chart using `series.setData()` and `series.addPoint()` (WebSocket, polling, or simulated streams)
 
 ## Component Overview
 
@@ -200,6 +201,17 @@ For customizing chart appearance and behavior:
   - Radial gradients (cx, cy, r stops)
   - Gradient for series fill
   - SVG gradient definitions
+
+### Live / Real-Time Data Streaming
+📄 **Read:** [references/live-data.md](references/live-data.md)
+
+For streaming OHLCV data into the chart at runtime:
+- **`series.setData(point, duration)`** — Replace the last data point (use for intracandle/tick updates within the same timestamp)
+- **`series.addPoint(point, duration)`** — Append a new data point (use when a new bar/timestamp begins)
+- Starting the update loop in the `load` event
+- Seeding historical candles before the stream starts
+- Cleanup of `setInterval` and event listeners on unmount/page close
+- Pattern variants: update-only, append-only, WebSocket bulk refresh, pause/resume
 
 ### Export, Print, and Accessibility
 📄 **Read:** [references/utilities.md](references/utilities.md)
@@ -679,8 +691,8 @@ function ExportableChart() {
       >
         <Inject services={[DateTime, CandleSeries, Export]} />
         <StockChartSeriesCollectionDirective>
-          <StockChartSeriesDirective 
-            dataSource={stockData} 
+          <StockChartSeriesDirective
+            dataSource={stockData}
             type='Candle'
           />
         </StockChartSeriesCollectionDirective>
@@ -689,6 +701,129 @@ function ExportableChart() {
   );
 }
 ```
+
+### Pattern 7: Real-Time / Live Stock Chart (setData + addPoint)
+
+Stream OHLCV records into the chart at runtime using the imperative series methods. Use `setData` to mutate the **active** candle, and `addPoint` to **append** a new one when the timestamp changes.
+
+```typescript
+import * as React from "react";
+import { useEffect } from "react";
+import {
+    StockChartComponent, StockChartSeriesCollectionDirective, StockChartSeriesDirective,
+    Inject, IStockChartEventArgs,
+    DateTime, CandleSeries, LastValueLabel
+} from '@syncfusion/ej2-react-charts';
+
+// Module-level mutable state so timers can update without re-rendering React
+let stockData: object[] = [ /* 120 historical one-minute candles */ ];
+let updateTimer: number | null = null;
+let updateIndex = 0;
+const ONE_MINUTE_MS = 60_000;
+const UPDATE_INTERVAL_MS = 100;
+const UPDATES_PER_CANDLE = 10;
+
+function getCurrentMinute(): number {
+    return Math.floor(Date.now() / ONE_MINUTE_MS) * ONE_MINUTE_MS;
+}
+
+function createUpdatedCandle(current: any, price: number) {
+    return {
+        x: current.x,
+        open: current.open,
+        high: Math.max(current.high, price),
+        low: Math.min(current.low, price),
+        close: price,
+        volume: current.volume + 1
+    };
+}
+
+function createNewCandle(prev: any, price: number) {
+    return {
+        x: new Date(prev.x.getTime() + ONE_MINUTE_MS),
+        open: price, high: price, low: price, close: price, volume: 1
+    };
+}
+
+const LiveStockChart = () => {
+    // Start the stream once the chart instance is available
+    const load = (args: IStockChartEventArgs): void => {
+        const chart: any = args.stockChart;
+        if (!chart?.series?.[0]) return;
+
+        updateTimer = window.setInterval(() => {
+            const last = stockData[stockData.length - 1] as any;
+            const shouldAddNew = updateIndex > 0 && updateIndex % UPDATES_PER_CANDLE === 0;
+            const series = chart.series[0];
+
+            if (shouldAddNew) {
+                const next = createNewCandle(last, last.close);
+                stockData.push(next);
+                series.addPoint(next, 100);          // 100 ms animation
+            } else {
+                const nextPrice = last.close + (Math.random() - 0.5) * 2;
+                const updated = createUpdatedCandle(last, nextPrice);
+                stockData[stockData.length - 1] = updated;
+                series.setData(updated, 0);          // no animation
+            }
+            updateIndex++;
+        }, UPDATE_INTERVAL_MS);
+    };
+
+    // Always clean up the timer
+    useEffect(() => {
+        return () => {
+            if (updateTimer !== null) {
+                window.clearInterval(updateTimer);
+                updateTimer = null;
+            }
+        };
+    }, []);
+
+    return (
+        <StockChartComponent
+            id='stockChart'
+            title='Real-Time Stock Market Data'
+            primaryXAxis={{ valueType: 'DateTime', labelFormat: 'HH:mm' }}
+            primaryYAxis={{ labelPosition: 'Outside' }}
+            crosshair={{ enable: false }}
+            tooltip={{ enable: false }}
+            load={load}
+            periods={[
+                { text: '15m', interval: 15, intervalType: 'Minutes' },
+                { text: '1h', interval: 1, intervalType: 'Hours', selected: true },
+                { text: 'All' }
+            ]}
+        >
+            <Inject services={[DateTime, CandleSeries, LastValueLabel]} />
+            <StockChartSeriesCollectionDirective>
+                <StockChartSeriesDirective
+                    dataSource={stockData}
+                    type='Candle'
+                    xName='x'
+                    open='open' high='high' low='low' close='close' volume='volume'
+                    bullFillColor='#90EE90'
+                    bearFillColor='#FF7F7F'
+                    animation={{ enable: false }}
+                    lastValueLabel={{ enable: true }}
+                />
+            </StockChartSeriesCollectionDirective>
+        </StockChartComponent>
+    );
+};
+
+export default LiveStockChart;
+```
+
+**Key rules for live charts:**
+
+- Start the `setInterval` in the `load` event, not in `useEffect` — the chart instance is guaranteed to exist.
+- Mutate module-level data and call `series.setData(point, 0)` for in-place updates (no animation) and `series.addPoint(point, 100)` for new candles.
+- **Never** reassign `dataSource` to stream data; that resets the chart's selection, axes, and animations.
+- Always `clearInterval` on unmount and on `beforeunload`.
+- Disable the tooltip/crosshair and use a non-animated series for high-frequency streams to keep the chart responsive.
+
+For the full implementation, end-to-end walkthrough, and pattern variants (append-only, WebSocket bulk refresh, pause/resume), see [references/live-data.md](references/live-data.md).
 
 ## Key Props
 
@@ -793,6 +928,7 @@ function ExportableChart() {
 5. **Trading Algorithm Backtesting** - Visualize strategy results with indicators and trend lines
 6. **Economic Data Visualization** - Display time-series financial or economic data
 7. **Cryptocurrency Charts** - Track crypto price movements with OHLC data
+8. **Live Ticker / Streaming Dashboard** - Use `series.setData()` and `series.addPoint()` to stream ticks from a WebSocket, polling endpoint, or simulated generator
 
 ## Module Injection
 
@@ -1127,3 +1263,4 @@ All events with official API links: https://ej2.syncfusion.com/react/documentati
   </StockChartSeriesCollectionDirective>
 </StockChartComponent>
 ```
+
