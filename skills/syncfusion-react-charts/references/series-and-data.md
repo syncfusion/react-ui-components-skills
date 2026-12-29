@@ -172,18 +172,17 @@ Use only actions supported by the target data-label implementation:
 
 - `None`: Leaves intersecting data labels unchanged.
 - `Hide`: Hides labels that overlap another data label.
-- `Rotate45` and `Rotate90`: Rotate intersecting data labels where supported.
-- `Trim` and `Wrap`: Constrain intersecting text where supported.
+- `Rotate90`: Rotates overlapping data labels by 90 degrees.
 - `RelocateVertically`: Relocates collided labels vertically for supported stacking-series families.
 - `RelocateHorizontally`: Lays out collided labels horizontally and wraps them into additional rows for supported stacking-series families.
 
-Do not use axis-only values such as `MultipleRows`, `Rotate45WithTrim`, or `Rotate90WithTrim` for data labels.
+Do not use axis-only values such as `Trim`, `Wrap`, `Rotate45`, `MultipleRows`, `Rotate45WithTrim`, or `Rotate90WithTrim` for data labels.
 
 
 
 #### Relocating Overlapping Data Labels
 
-`marker.dataLabel.labelIntersectAction` supports `RelocateVertically` and `RelocateHorizontally` for overlapping labels in `StackingColumn`, `StackingColumn100`, `StackingBar`, and `StackingBar100` series. Relocation occurs only for actual overlaps. Non-overlapping labels retain their normal position.
+`marker.dataLabel.labelIntersectAction` supports `RelocateVertically` and `RelocateHorizontally` for overlapping labels in `StackingColumn`, `StackingColumn100`, `StackingBar`, and `StackingBar100` series. For other cartesian series, set `enableSmartLabels` on the chart. See [Smart Labels](smart-labels.md). Relocation occurs only for actual overlaps. Non-overlapping labels retain their normal position.
 
 `smartLabelSettings` controls the relocated-label `background`, `pointerShape`, `border`, `connectorLineStyle`, and `offset`. `offset` applies to vertical relocation; horizontal relocation uses an effective offset of 0.
 

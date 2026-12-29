@@ -1,6 +1,6 @@
 ---
 name: syncfusion-react-charts
-description: "Implement Syncfusion React Charts component for data visualization. Use this when creating charts, configuring axes and series, or customizing visualization styles. This skill covers chart types, data binding, user interactions, financial indicators, accessibility features, and professional data visualization in React applications."
+description: "Implement Syncfusion React Charts component for data visualization. Use this when creating charts, configuring axes and series, customizing visualization styles, or rendering large datasets using WebGL GPU acceleration. Covers chart types, data binding, user interactions, financial indicators, accessibility, WebGL Boost, and professional data visualization in React applications. Also use for overlapping data labels, Smart Labels, or label relocation."
 metadata:
   author: "Syncfusion Inc"
   version: "36.1.28"
@@ -24,6 +24,7 @@ Use this skill when you need to:
 - Handle accessibility and internationalization
 - Handle empty points (null y or null x values) with `emptyPointSettings`
 - Troubleshoot chart rendering or data issues
+- Enable WebGL GPU-accelerated rendering for large datasets using the Boost module
 
 ## Component Overview
 
@@ -83,6 +84,19 @@ Syncfusion React Chart is a powerful data visualization component that supports 
 - `fill`, `opacity`, and `border` for gap appearance
 - Repeating breaks with `isRepeat`, `repeatEvery`, and `repeatUntil`
 
+### WebGL Boost Rendering
+
+📄 **Read:** references/webgl-boost.md
+
+- Understand GPU-accelerated WebGL rendering in Syncfusion Charts.
+- Distinguish chart-level `boostSettings` from series-level `boostThreshold`.
+- Understand supported and unsupported series configurations.
+- Review WebGL-to-SVG fallback behavior.
+- Understand `boostStateChanged` and `boostFallback` events.
+- Inject `Boost` from `@syncfusion/ej2-react-charts` and set `boostSettings={{ enable: true }}` on `ChartComponent`.
+- Set `boostThreshold` on `SeriesDirective` to control when each series uses WebGL.
+- Check that the installed package is version 36.1.28 or later.
+
 ### Series and Data Binding
 📄 **Read:** [references/series-and-data.md](references/series-and-data.md)
 - Series configuration and properties
@@ -109,6 +123,15 @@ Syncfusion React Chart is a powerful data visualization component that supports 
 - Chart annotations
 - Gradients and color customization
 - Title, subtitle, and description styling
+
+### Smart Labels
+
+📄 **Read:** [references/smart-labels.md](references/smart-labels.md)
+- Enable Smart Labels using `enableSmartLabels` and `marker.dataLabel`.
+- Prevent label overlapping using `labelIntersectAction`.
+- Relocate overlapping labels vertically or horizontally.
+- Customize label backgrounds, borders, connector lines, and pointer shapes.
+- Configure Smart Labels for supported chart series and dynamic data updates.
 
 ### User Interactions
 📄 **Read:** [references/user-interaction.md](references/user-interaction.md)

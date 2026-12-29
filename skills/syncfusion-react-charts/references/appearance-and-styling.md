@@ -264,12 +264,12 @@ The following options are available:
 - `RelocateVertically`: Relocates overlapping data labels vertically.
 - `RelocateHorizontally`: Relocates overlapping data labels horizontally.
 
-The `RelocateVertically` and `RelocateHorizontally` options enable the Smart Data Label feature and are supported only for the following series types:
+The `RelocateVertically` and `RelocateHorizontally` options and the chart-level `enableSmartLabels` property both relocate overlapping data labels. The series type decides which one to use:
 
-- `StackingColumn`
-- `StackingColumn100`
-- `StackingBar`
-- `StackingBar100`
+- **`StackingColumn`, `StackingColumn100`, `StackingBar`, and `StackingBar100`:** Set `labelIntersectAction` to `RelocateVertically` or `RelocateHorizontally`. `enableSmartLabels` is not required.
+- **Other cartesian series:** Set `enableSmartLabels` to `true` on the chart. The chart then searches for a free position around each point, whatever the `labelIntersectAction` value. Without it, the relocate options do not move these labels.
+
+See [Smart Labels](smart-labels.md) for the placement rules and limits.
 
 These options improve readability by relocating overlapping data labels and connecting them to their corresponding data points using connector lines.
 
@@ -309,7 +309,7 @@ function App() {
         pointerShape: 'Arrow',
         border: { color: '#808080', width: 1, dashArray: '2,2' },
         connectorLineStyle: { color: '#808080', width: 1, dashArray: '2,2' },
-        offset: 10
+        offset: 0.5
       }
     }
   };
